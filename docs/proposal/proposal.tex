@@ -1,0 +1,159 @@
+\documentclass{article}
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2020
+
+\usepackage[final, nonatbib]{Project_Proposal}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{graphicx}
+\usepackage{CJKutf8}
+
+\title{《人工神经网络》大作业开题报告}
+
+% 请将组长放到第一个位置，推荐一组三位同学；请将下面姓名、学号、班级、邮箱替换为实际信息。
+\author{
+  叶正清 \\
+  2024010772 \\
+  计45 \\
+  \texttt{ye-zq24@mails.tsinghua.edu.cn} \\
+  \And
+  刘家豪\\
+  2024010779 \\
+  计45 \\
+  \texttt{liu-jh24@mails.tsinghua.edu.cn} \\
+}
+
+\begin{document}
+\begin{CJK*}{UTF8}{gbsn}
+
+\maketitle
+
+\section{选题}
+
+本项目为\textbf{自选研究项目}，选题一句话概括如下：
+
+\begin{quote}
+把 IFEval 的``程序可验证约束''范式扩展到中文，用 $\leq 7$B 开源模型同规模自生成指令与验证器、经程序化过滤后进行 LoRA 微调，构建零人工标注的中文指令遵循提升闭环。
+\end{quote}
+
+\subsection{任务背景与定义}
+
+\textbf{背景}：指令遵循（instruction following）能力是衡量大语言模型能否准确执行自然语言约束的关键指标。现有评测主要依赖人工评估或 LLM 裁判：前者昂贵且难以复现，后者存在主观偏差。IFEval~\cite{ifeval2023} 针对这两大痛点，提出用 541 条 prompt、25 种可验证指令类型与规则检查器进行客观、可复现的评测，已被集成到 lm-eval-harness 并成为 Open LLM Leaderboard 的核心指标之一。然而，IFEval 目前仅有英文；中文侧缺少精确、可验证的指令遵循基准与自动验证器，``中文可验证指令集 + 自动验证器''是明确的空白。
+
+\textbf{任务形式化}：设指令集 $\mathcal{I}=\{(x_j, v_j)\}$，其中 $x_j$ 为带自然语言约束的 prompt，$v_j:\mathcal{Y}\to\{0,1\}$ 为确定性验证器（如``回答不少于 400 字''``提及某关键词至少 3 次''``输出合法 JSON''）。给定策略 $\pi_\theta$，训练目标为在自生成并通过验证的样本集
+\[
+\mathcal{D}=\{(x,y): y\sim\pi_\theta(\cdot\mid x),\ v(x,y)=1\}
+\]
+上做监督微调（SFT）：
+\[
+\min_\theta \ \mathbb{E}_{(x,y)\in\mathcal{D}}\left[-\log \pi_\theta(y\mid x)\right],
+\]
+评测指标为 prompt-level / inst-level 上的 strict 与 loose 通过率。
+
+\textbf{相关工作}：
+\begin{itemize}
+\item AutoIF（Qwen 团队）~\cite{autoif2024} 用强模型（72B 级）自生成指令与可执行验证代码，靠代码执行反馈实现免人工标注；本项目将其``生成器=验证器=被训模型''压到同规模 $\leq 7$B，受控检验同级自验证闭环是否成立。此外，arXiv:2409.00096 已指出无外部监督路线存在不稳定性的风险\footnote{\url{https://arxiv.org/abs/2409.00096}}，这正是本项目要受控检验的问题。
+\item DecIF（ACL 2026 Long）\footnote{\url{https://aclanthology.org/2026.acl-long.36.pdf}} 用模板分解合成约束、替换 Tulu-3 SFT 混合中的指令部分以提升 IFEval；本项目差异在中文语言域与 Python 规则验证器实现。
+\item GEM$^2$ 2025 约束生成-验证管线\footnote{\url{https://aclanthology.org/2025.gem-1.71.pdf}}（英文）。
+\item 另可参照 MT-Bench/LLM-as-a-judge~\cite{mtbench2023} 对 position/verbosity 偏差的控制规范，设计抽检环节以避免引入主观裁判。
+\end{itemize}
+
+\subsection{数据集}
+
+\begin{itemize}
+\item \textbf{英文锚点与评测集}：IFEval 官方数据（HuggingFace 上的 google/IFEval，541 条）\footnote{\url{https://huggingface.co/datasets/google/IFEval}}，用作英文锚点与双语评测基准。
+\item \textbf{中文指令集}：由模型自合成、零人工标注，规模 1K 至 10K 条；评测时需报告``训练合成数据与测试集''的模板污染去重情况。
+\item \textbf{基座模型}：Qwen2.5-7B-Instruct（Apache-2.0 许可）为主~\cite{qwen252024}，Mistral-7B 为辅，规避 Llama 社区许可的 gated/署名复杂度。
+\item \textbf{评测工具}：lm-eval-harness 的 ifeval 任务\footnote{\url{https://github.com/EleutherAI/lm-evaluation-harness}}，输出 strict/loose $\times$ prompt/inst 四指标矩阵。
+\end{itemize}
+
+\subsection{基线结果}
+
+由于尚未运行实验，具体数值待用 lm-eval-harness 实测 Qwen2.5-7B 的 zero-shot IFEval 基线后补全。现有工作的方法与大致架构如下：
+
+\begin{itemize}
+\item \textbf{Qwen2.5-7B-Instruct 零样本基线}：7B 级 decoder-only Transformer 基座，经指令微调，作为本项目的主要训练基线与对比对象。
+\item \textbf{AutoIF}~\cite{autoif2024}：用 72B 级强模型生成指令与可执行验证代码，通过代码执行反馈进行拒绝采样过滤，免人工标注后微调；本项目将检验在同等规模（$\leq 7$B）下该闭环是否仍然成立。
+\item \textbf{DecIF}：以模板分解方式合成约束，将生成的指令部分替换进 Tulu-3 SFT 混合数据以提升 IFEval。
+\item \textbf{GEM$^2$}：英文约束生成-验证管线，用于生成带可验证约束的训练样本。
+\end{itemize}
+
+\section{研究计划}
+
+\textbf{核心方案}：构建``中文可验证约束分类表''（移植 IFEval 的 25 类约束，并新增中文特有约束，如成语、字数、标点等）$\to$ 自生成与自验证（可选交叉模型验证作为消融档）$\to$ 程序化过滤 $\to$ LoRA 微调 $\to$ 中英双轨 IFEval 评测与通用能力回归检查。
+
+\textbf{与数学/代码的联系}：验证器 $v_j$ 实现为 Python 规则函数（返回 $\{0,1\}$）；程序化过滤即保留满足 $v(x,y)=1$ 的样本进入 $\mathcal{D}$；LoRA 将权重更新参数化为低秩增量 $W=W_0+BA$~\cite{lora2022}，量化场景下采用 QLoRA~\cite{qlora2023}。
+
+\textbf{创新点与工作量}：
+\begin{itemize}
+\item \textbf{同级自验证闭环}：将``生成器=验证器=被训模型''压到同规模 $\leq 7$B，受控检验无外部监督的自验证闭环是否成立，这是文献中尚未充分探索的问题。
+\item \textbf{中文 verifiable 约束集与规则库}：填补中文可验证指令遵循基准与自动验证器的空白，以 Python 规则库实现验证而非 LLM 裁判。
+\item \textbf{消融与评测}：完整实验矩阵见下表~\ref{tab:ablation}。
+
+\begin{table}[h]
+  \centering
+  \caption{实验设计（消融矩阵）}
+  \label{tab:ablation}
+  \begin{tabular}{ll}
+    \toprule
+    因素 & 取值 \\
+    \midrule
+    合成规模 & 1K / 5K / 10K \\
+    验证方式 & 自验证 / 交叉验证 / 无验证 \\
+    评测指标 & strict/loose $\times$ prompt/inst 四指标 \\
+    附加评测 & 通用能力回归检查（具体基准待定） \\
+    可视化 & 约束类型级通过率热图、长度分布漂移图 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\item \textbf{中英双轨评测}：同时报告英文 IFEval（锚点）与中文约束集的通过率，防止只优化单一语言域。
+\end{itemize}
+
+\textbf{MVP（第 1--2 周）}：第 1 周用 lm-eval-harness 跑通 Qwen2.5-7B 的 IFEval 零样本基线；第 2 周生成 2K 条中文指令 + 规则验证器 v0，QLoRA 微调一轮观察通过率变化。
+
+\subsection{挑战}
+
+\begin{itemize}
+\item \textbf{数据质量}：同规模自验证可能生成质量不足的样本，导致微调后 IFEval 不升反降（这正是研究问题本身，负结果亦可报告）。
+\item \textbf{验证器正确性}：规则验证器可能存在 bug 造成假阳性，需用约 100 条人工抽检校准验证器精度（内部抽检，非大规模标注）。
+\item \textbf{中文约束的歧义}：成语、字数、标点等中文特有约束在改写与规则实现上可能存在歧义，需要规范化约束定义。
+\item \textbf{模板污染}：自合成数据可能与评测集存在模板重叠，需要去重以避免评测虚高。
+\end{itemize}
+
+\subsection{可行性}
+
+\begin{itemize}
+\item \textbf{研究支撑}：IFEval、AutoIF、DecIF、GEM$^2$ 等工作已证明``可验证约束 + 自生成/验证''路线的可行性；本项目在语言域（中文）与规模（同级 $\leq 7$B）上做差异化探索。
+\item \textbf{数据集与评测}：IFEval 官方数据公开可获取，中文指令集可零人工标注自合成，评测工具成熟。
+\item \textbf{计算资源}：见第 3 节算力估计，单卡 RTX 4090（24GB）即可完成 QLoRA 微调与评测。
+\end{itemize}
+
+\section{算力估计}
+
+\begin{itemize}
+\item \textbf{显存需求}：7B 模型 QLoRA 4-bit 约 6--10GB，bf16 LoRA 约 14--19GB；RTX 4090（24GB）可满足微调与评测。
+\item \textbf{总 GPU 时长}：初步估算 15 至 30 卡时（含调试与调参余量）。、
+\item \textbf{申请需求}：使用免费算力券即可满足需求，不重复申请。
+\end{itemize}
+
+\section*{参考文献}
+
+\medskip
+
+\small
+
+\bibliography{reference}
+\bibliographystyle{reference}
+
+\end{CJK*}
+\end{document}
