@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from vllm import LLM, SamplingParams
+from vllm.lora.request import LoRARequest
 
 
 def main() -> int:
@@ -28,6 +29,8 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--max-model-len", type=int, default=4096)
+    ap.add_argument("--adapter", default=None, help="可选 LoRA adapter 目录")
+    ap.add_argument("--lora-rank", type=int, default=16)
     args = ap.parse_args()
 
     rows = []
@@ -47,6 +50,8 @@ def main() -> int:
         max_model_len=args.max_model_len,
         gpu_memory_utilization=0.85,
         trust_remote_code=True,
+        enable_lora=args.adapter is not None,
+        max_lora_rank=args.lora_rank,
     )
     tok = llm.get_tokenizer()
     prompts = [
@@ -67,7 +72,10 @@ def main() -> int:
     )
 
     t0 = time.time()
-    outputs = llm.generate(prompts, params)
+    lora_request = (
+        LoRARequest("e2", 1, args.adapter) if args.adapter else None
+    )
+    outputs = llm.generate(prompts, params, lora_request=lora_request)
     print(f"generated in {time.time() - t0:.1f}s", flush=True)
 
     out = Path(args.output)
@@ -79,6 +87,7 @@ def main() -> int:
                 rec["response"] = sample.text.strip()
                 rec["sample_idx"] = k
                 rec["model"] = args.model
+                rec["adapter"] = args.adapter
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     print(f"wrote {len(rows) * args.n} rows to {out}", flush=True)
     return 0
