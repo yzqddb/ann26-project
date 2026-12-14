@@ -54,6 +54,7 @@ def main() -> int:
             for cr in c["constraints"]:
                 type_stats[cr["type"]]["n"] += 1
                 type_stats[cr["type"]]["strict"] += int(cr["strict"])
+                type_stats[cr["type"]]["loose"] += int(cr["loose"])
         if len(sft) >= args.n:
             continue
         chosen = next(((r, c) for r, c in checked if c["strict"]), None)
