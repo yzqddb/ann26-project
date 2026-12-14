@@ -1,0 +1,240 @@
+{"id": "zh-0001", "type": "end", "prompt": "请以“以上。”结尾，写一段关于健康饮食的话。", "constraints": [{"type": "end", "text": "以上。"}]}
+{"id": "zh-0002", "type": "end", "prompt": "请以“以上。”结尾，写一段关于故乡的话。", "constraints": [{"type": "end", "text": "以上。"}]}
+{"id": "zh-0003", "type": "paragraphs", "prompt": "请分 3 段介绍读书，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 3}]}
+{"id": "zh-0004", "type": "count", "prompt": "请用正好 3 句话介绍春天。", "constraints": [{"type": "count", "unit": "sentence", "expected": 3}]}
+{"id": "zh-0005", "type": "list", "prompt": "请用有序列表列出 5 个与环境保护相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0006", "type": "language", "prompt": "请用中文解释“spring”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0007", "type": "start", "prompt": "请以“需要强调的是，”开头，写一段关于读书的话。", "constraints": [{"type": "start", "text": "需要强调的是，"}]}
+{"id": "zh-0008", "type": "length", "prompt": "请写一段介绍“环境保护”的文字，字数在 80 到 120 字之间。", "constraints": [{"type": "length", "min": 80, "max": 120}]}
+{"id": "zh-0009", "type": "start", "prompt": "请以“在我看来，”开头，写一段关于传统节日的话。", "constraints": [{"type": "start", "text": "在我看来，"}]}
+{"id": "zh-0010", "type": "length", "prompt": "用不超过 100 字介绍旅行。", "constraints": [{"type": "length", "max": 100}]}
+{"id": "zh-0011", "type": "language", "prompt": "请用中文解释“traditional festivals”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0012", "type": "format", "prompt": "请用 JSON 总结“旅行”，字段“主题”为字符串，“要点”为至少两个字符串组成的数组，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["主题", "要点"], "properties": {"主题": {"type": "string"}, "要点": {"type": "array", "minItems": 2, "items": {"type": "string"}}}}}]}
+{"id": "zh-0013", "type": "title", "prompt": "请写一篇关于故乡的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0014", "type": "end", "prompt": "请以“这就是我的看法。”结尾，写一段关于人工智能的话。", "constraints": [{"type": "end", "text": "这就是我的看法。"}]}
+{"id": "zh-0015", "type": "format", "prompt": "请以 JSON 对象输出关于环境保护的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0016", "type": "keyword", "prompt": "请写一段介绍“人工智能”的话，必须同时包含“人工智能”和“效率”。", "constraints": [{"type": "keyword", "words": ["人工智能", "效率"], "mode": "all"}]}
+{"id": "zh-0017", "type": "no_repeat", "prompt": "请写一段关于传统节日的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0018", "type": "title", "prompt": "请写一篇关于环境保护的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0019", "type": "count", "prompt": "请用正好 3 句话介绍读书。", "constraints": [{"type": "count", "unit": "sentence", "expected": 3}]}
+{"id": "zh-0020", "type": "end", "prompt": "请以“欢迎继续交流。”结尾，写一段关于大学生活的话。", "constraints": [{"type": "end", "text": "欢迎继续交流。"}]}
+{"id": "zh-0021", "type": "punctuation", "prompt": "写一段推荐人工智能的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0022", "type": "length", "prompt": "请写一段介绍“春天”的文字，字数在 80 到 120 字之间。", "constraints": [{"type": "length", "min": 80, "max": 120}]}
+{"id": "zh-0023", "type": "keyword", "prompt": "请写一段介绍“读书”的话，必须同时包含“读书”和“知识”。", "constraints": [{"type": "keyword", "words": ["读书", "知识"], "mode": "all"}]}
+{"id": "zh-0024", "type": "list", "prompt": "请用无序列表列出 4 个与故乡相关的建议。", "constraints": [{"type": "list", "marker": "unordered", "min_items": 4}]}
+{"id": "zh-0025", "type": "end", "prompt": "请以“这就是我的看法。”结尾，写一段关于四季的话。", "constraints": [{"type": "end", "text": "这就是我的看法。"}]}
+{"id": "zh-0026", "type": "end", "prompt": "请以“这就是我的看法。”结尾，写一段关于环境保护的话。", "constraints": [{"type": "end", "text": "这就是我的看法。"}]}
+{"id": "zh-0027", "type": "language", "prompt": "请用中文解释“college life”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0028", "type": "keyword", "prompt": "请围绕“传统节日”写几句话，至少提到“节日”“团圆”“生活”中的一个。", "constraints": [{"type": "keyword", "words": ["节日", "团圆", "生活"], "mode": "any"}]}
+{"id": "zh-0029", "type": "end", "prompt": "请以“谢谢。”结尾，写一段关于旅行的话。", "constraints": [{"type": "end", "text": "谢谢。"}]}
+{"id": "zh-0030", "type": "forbidden", "prompt": "写一段关于大学生活的文字，避免出现“枯燥”和“非常”。", "constraints": [{"type": "forbidden", "words": ["枯燥", "非常"]}]}
+{"id": "zh-0031", "type": "language", "prompt": "请用中文解释“urban traffic”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0032", "type": "end", "prompt": "请以“希望能帮到你。”结尾，写一段关于城市交通的话。", "constraints": [{"type": "end", "text": "希望能帮到你。"}]}
+{"id": "zh-0033", "type": "title", "prompt": "请写一篇关于音乐的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0034", "type": "case", "prompt": "请写一句关于河流的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0035", "type": "case", "prompt": "请写一句关于春天的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0036", "type": "length", "prompt": "写一篇关于互联网的短文，不少于 100 字。", "constraints": [{"type": "length", "min": 100}]}
+{"id": "zh-0037", "type": "paragraphs", "prompt": "请分 2 段介绍大学生活，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 2}]}
+{"id": "zh-0038", "type": "paragraphs", "prompt": "请分 3 段介绍音乐，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 3}]}
+{"id": "zh-0039", "type": "nth_paragraph_start", "prompt": "请写三段关于城市交通的文字，第二段以“与此同时，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "与此同时，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0040", "type": "title", "prompt": "请写一篇关于旅行的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0041", "type": "position", "prompt": "请写两句话评价城市交通，最后一句必须包含“交通”。", "constraints": [{"type": "position", "word": "交通", "position": "last_sentence"}]}
+{"id": "zh-0042", "type": "count", "prompt": "请用 4 段介绍运动。", "constraints": [{"type": "count", "unit": "paragraph", "expected": 4}]}
+{"id": "zh-0043", "type": "start", "prompt": "请以“在我看来，”开头，写一段关于故乡的话。", "constraints": [{"type": "start", "text": "在我看来，"}]}
+{"id": "zh-0044", "type": "position", "prompt": "请写两句话介绍运动，第一句必须包含“运动”。", "constraints": [{"type": "position", "word": "运动", "position": "first_sentence"}]}
+{"id": "zh-0045", "type": "format", "prompt": "请以 JSON 对象输出关于春天的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0046", "type": "punctuation", "prompt": "写一段关于城市交通的思考，至少提出 2 个问题（用问号）。", "constraints": [{"type": "punctuation", "mark": "？", "min": 2}]}
+{"id": "zh-0047", "type": "case", "prompt": "写一句关于故乡的英文口号，所有字母都用小写。", "constraints": [{"type": "case", "mode": "lower"}]}
+{"id": "zh-0048", "type": "paragraphs", "prompt": "请分 3 段介绍四季，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 3}]}
+{"id": "zh-0049", "type": "format", "prompt": "请以 JSON 对象输出关于读书的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0050", "type": "language", "prompt": "请用中文解释“artificial intelligence”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0051", "type": "forbidden", "prompt": "写一段关于四季的文字，避免出现“单调”和“非常”。", "constraints": [{"type": "forbidden", "words": ["单调", "非常"]}]}
+{"id": "zh-0052", "type": "case", "prompt": "写一句关于大学生活的英文口号，所有字母都用小写。", "constraints": [{"type": "case", "mode": "lower"}]}
+{"id": "zh-0053", "type": "no_repeat", "prompt": "请写一段关于大学生活的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0054", "type": "list", "prompt": "请用有序列表列出 5 个与健康饮食相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0055", "type": "case", "prompt": "请写一句关于读书的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0056", "type": "format", "prompt": "请以 JSON 对象输出关于运动的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0057", "type": "language", "prompt": "请用中文解释“four seasons”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0058", "type": "position", "prompt": "请写两句话介绍互联网，第一句必须包含“互联网”。", "constraints": [{"type": "position", "word": "互联网", "position": "first_sentence"}]}
+{"id": "zh-0059", "type": "language", "prompt": "请用中文解释“river”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0060", "type": "keyword", "prompt": "请围绕“四季”写几句话，至少提到“四季”“景色”“生活”中的一个。", "constraints": [{"type": "keyword", "words": ["四季", "景色", "生活"], "mode": "any"}]}
+{"id": "zh-0061", "type": "count", "prompt": "请用正好 6 句话介绍城市交通。", "constraints": [{"type": "count", "unit": "sentence", "expected": 6}]}
+{"id": "zh-0062", "type": "count", "prompt": "请用正好 3 句话介绍环境保护。", "constraints": [{"type": "count", "unit": "sentence", "expected": 3}]}
+{"id": "zh-0063", "type": "paragraphs", "prompt": "请分 2 段介绍健康饮食，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 2}]}
+{"id": "zh-0064", "type": "title", "prompt": "请写一篇关于健康饮食的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0065", "type": "count", "prompt": "请用正好 5 句话介绍互联网。", "constraints": [{"type": "count", "unit": "sentence", "expected": 5}]}
+{"id": "zh-0066", "type": "punctuation", "prompt": "写一段关于旅行的思考，至少提出 2 个问题（用问号）。", "constraints": [{"type": "punctuation", "mark": "？", "min": 2}]}
+{"id": "zh-0067", "type": "punctuation", "prompt": "写一段关于音乐的思考，至少提出 2 个问题（用问号）。", "constraints": [{"type": "punctuation", "mark": "？", "min": 2}]}
+{"id": "zh-0068", "type": "title", "prompt": "请写一篇关于河流的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0069", "type": "position", "prompt": "请写两句话介绍人工智能，第一句必须包含“人工智能”。", "constraints": [{"type": "position", "word": "人工智能", "position": "first_sentence"}]}
+{"id": "zh-0070", "type": "length", "prompt": "用不超过 120 字介绍人工智能。", "constraints": [{"type": "length", "max": 120}]}
+{"id": "zh-0071", "type": "count", "prompt": "请用 4 段介绍人工智能。", "constraints": [{"type": "count", "unit": "paragraph", "expected": 4}]}
+{"id": "zh-0072", "type": "length", "prompt": "写一篇关于读书的短文，不少于 60 字。", "constraints": [{"type": "length", "min": 60}]}
+{"id": "zh-0073", "type": "end", "prompt": "请以“欢迎继续交流。”结尾，写一段关于运动的话。", "constraints": [{"type": "end", "text": "欢迎继续交流。"}]}
+{"id": "zh-0074", "type": "language", "prompt": "请用中文解释“reading”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0075", "type": "paragraphs", "prompt": "请分 3 段介绍互联网，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 3}]}
+{"id": "zh-0076", "type": "end", "prompt": "请以“希望能帮到你。”结尾，写一段关于河流的话。", "constraints": [{"type": "end", "text": "希望能帮到你。"}]}
+{"id": "zh-0077", "type": "no_repeat", "prompt": "请写一段关于人工智能的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0078", "type": "end", "prompt": "请以“以上。”结尾，写一段关于传统节日的话。", "constraints": [{"type": "end", "text": "以上。"}]}
+{"id": "zh-0079", "type": "start", "prompt": "请以“简单来说，”开头，写一段关于四季的话。", "constraints": [{"type": "start", "text": "简单来说，"}]}
+{"id": "zh-0080", "type": "language", "prompt": "请用中文解释“healthy diet”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0081", "type": "no_repeat", "prompt": "请写一段关于四季的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0082", "type": "no_repeat", "prompt": "请写一段关于环境保护的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0083", "type": "title", "prompt": "请写一篇关于读书的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0084", "type": "position", "prompt": "请写两句话评价故乡，最后一句必须包含“故乡”。", "constraints": [{"type": "position", "word": "故乡", "position": "last_sentence"}]}
+{"id": "zh-0085", "type": "keyword", "prompt": "请写一段介绍“互联网”的话，必须同时包含“互联网”和“信息”。", "constraints": [{"type": "keyword", "words": ["互联网", "信息"], "mode": "all"}]}
+{"id": "zh-0086", "type": "start", "prompt": "请以“需要强调的是，”开头，写一段关于大学生活的话。", "constraints": [{"type": "start", "text": "需要强调的是，"}]}
+{"id": "zh-0087", "type": "title", "prompt": "请写一篇关于传统节日的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0088", "type": "list", "prompt": "请用无序列表列出 4 个与大学生活相关的建议。", "constraints": [{"type": "list", "marker": "unordered", "min_items": 4}]}
+{"id": "zh-0089", "type": "list", "prompt": "请用有序列表列出 5 个与运动相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0090", "type": "punctuation", "prompt": "写一段推荐春天的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0091", "type": "count", "prompt": "请用 4 段介绍传统节日。", "constraints": [{"type": "count", "unit": "paragraph", "expected": 4}]}
+{"id": "zh-0092", "type": "position", "prompt": "请写两句话介绍环境保护，第一句必须包含“环境”。", "constraints": [{"type": "position", "word": "环境", "position": "first_sentence"}]}
+{"id": "zh-0093", "type": "start", "prompt": "请以“首先，”开头，写一段关于互联网的话。", "constraints": [{"type": "start", "text": "首先，"}]}
+{"id": "zh-0094", "type": "start", "prompt": "请以“首先，”开头，写一段关于旅行的话。", "constraints": [{"type": "start", "text": "首先，"}]}
+{"id": "zh-0095", "type": "list", "prompt": "请用有序列表列出 5 个与人工智能相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0096", "type": "punctuation", "prompt": "写一段推荐运动的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0097", "type": "length", "prompt": "请写一段介绍“城市交通”的文字，字数在 80 到 120 字之间。", "constraints": [{"type": "length", "min": 80, "max": 120}]}
+{"id": "zh-0098", "type": "count", "prompt": "请用 4 段介绍河流。", "constraints": [{"type": "count", "unit": "paragraph", "expected": 4}]}
+{"id": "zh-0099", "type": "no_repeat", "prompt": "请写一段关于互联网的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0100", "type": "keyword", "prompt": "请围绕“大学生活”写几句话，至少提到“大学”“社团”“生活”中的一个。", "constraints": [{"type": "keyword", "words": ["大学", "社团", "生活"], "mode": "any"}]}
+{"id": "zh-0101", "type": "nth_paragraph_start", "prompt": "请写三段关于健康饮食的文字，第二段以“更重要的是，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "更重要的是，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0102", "type": "keyword", "prompt": "请写一段介绍“健康饮食”的话，必须同时包含“饮食”和“营养”。", "constraints": [{"type": "keyword", "words": ["饮食", "营养"], "mode": "all"}]}
+{"id": "zh-0103", "type": "count", "prompt": "请用正好 4 句话介绍大学生活。", "constraints": [{"type": "count", "unit": "sentence", "expected": 4}]}
+{"id": "zh-0104", "type": "no_repeat", "prompt": "请写一段关于旅行的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0105", "type": "format", "prompt": "请用 JSON 总结“大学生活”，字段“主题”为字符串，“要点”为至少两个字符串组成的数组，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["主题", "要点"], "properties": {"主题": {"type": "string"}, "要点": {"type": "array", "minItems": 2, "items": {"type": "string"}}}}}]}
+{"id": "zh-0106", "type": "forbidden", "prompt": "写一段关于城市交通的文字，避免出现“畅通”和“非常”。", "constraints": [{"type": "forbidden", "words": ["畅通", "非常"]}]}
+{"id": "zh-0107", "type": "nth_paragraph_start", "prompt": "请写三段关于旅行的文字，第二段以“另一方面，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "另一方面，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0108", "type": "title", "prompt": "请写一篇关于春天的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0109", "type": "list", "prompt": "请用无序列表列出 4 个与四季相关的建议。", "constraints": [{"type": "list", "marker": "unordered", "min_items": 4}]}
+{"id": "zh-0110", "type": "position", "prompt": "请写两句话评价大学生活，最后一句必须包含“大学”。", "constraints": [{"type": "position", "word": "大学", "position": "last_sentence"}]}
+{"id": "zh-0111", "type": "format", "prompt": "请用 JSON 总结“城市交通”，字段“主题”为字符串，“要点”为至少两个字符串组成的数组，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["主题", "要点"], "properties": {"主题": {"type": "string"}, "要点": {"type": "array", "minItems": 2, "items": {"type": "string"}}}}}]}
+{"id": "zh-0112", "type": "punctuation", "prompt": "写一段关于传统节日的思考，至少提出 2 个问题（用问号）。", "constraints": [{"type": "punctuation", "mark": "？", "min": 2}]}
+{"id": "zh-0113", "type": "position", "prompt": "请写两句话评价四季，最后一句必须包含“四季”。", "constraints": [{"type": "position", "word": "四季", "position": "last_sentence"}]}
+{"id": "zh-0114", "type": "forbidden", "prompt": "介绍人工智能，但不要使用“落后”这个词。", "constraints": [{"type": "forbidden", "words": ["落后"]}]}
+{"id": "zh-0115", "type": "forbidden", "prompt": "介绍河流，但不要使用“干涸”这个词。", "constraints": [{"type": "forbidden", "words": ["干涸"]}]}
+{"id": "zh-0116", "type": "language", "prompt": "请用中文解释“sports”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0117", "type": "no_repeat", "prompt": "请写一段关于音乐的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0118", "type": "language", "prompt": "请用中文解释“travel”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0119", "type": "forbidden", "prompt": "介绍读书，但不要使用“无知”这个词。", "constraints": [{"type": "forbidden", "words": ["无知"]}]}
+{"id": "zh-0120", "type": "punctuation", "prompt": "写一段推荐读书的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0121", "type": "count", "prompt": "请用正好 4 句话介绍音乐。", "constraints": [{"type": "count", "unit": "sentence", "expected": 4}]}
+{"id": "zh-0122", "type": "no_repeat", "prompt": "请写一段关于读书的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0123", "type": "format", "prompt": "请用 JSON 总结“传统节日”，字段“主题”为字符串，“要点”为至少两个字符串组成的数组，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["主题", "要点"], "properties": {"主题": {"type": "string"}, "要点": {"type": "array", "minItems": 2, "items": {"type": "string"}}}}}]}
+{"id": "zh-0124", "type": "nth_paragraph_start", "prompt": "请写三段关于大学生活的文字，第二段以“另一方面，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "另一方面，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0125", "type": "case", "prompt": "写一句关于音乐的英文口号，所有字母都用小写。", "constraints": [{"type": "case", "mode": "lower"}]}
+{"id": "zh-0126", "type": "title", "prompt": "请写一篇关于运动的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0127", "type": "forbidden", "prompt": "写一段关于旅行的文字，避免出现“宅家”和“非常”。", "constraints": [{"type": "forbidden", "words": ["宅家", "非常"]}]}
+{"id": "zh-0128", "type": "forbidden", "prompt": "写一段关于传统节日的文字，避免出现“冷清”和“非常”。", "constraints": [{"type": "forbidden", "words": ["冷清", "非常"]}]}
+{"id": "zh-0129", "type": "forbidden", "prompt": "介绍互联网，但不要使用“断网”这个词。", "constraints": [{"type": "forbidden", "words": ["断网"]}]}
+{"id": "zh-0130", "type": "start", "prompt": "请以“先说结论：”开头，写一段关于河流的话。", "constraints": [{"type": "start", "text": "先说结论："}]}
+{"id": "zh-0131", "type": "case", "prompt": "请写一句关于环境保护的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0132", "type": "position", "prompt": "请写两句话介绍健康饮食，第一句必须包含“饮食”。", "constraints": [{"type": "position", "word": "饮食", "position": "first_sentence"}]}
+{"id": "zh-0133", "type": "length", "prompt": "用不超过 140 字介绍传统节日。", "constraints": [{"type": "length", "max": 140}]}
+{"id": "zh-0134", "type": "title", "prompt": "请写一篇关于四季的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0135", "type": "end", "prompt": "请以“欢迎继续交流。”结尾，写一段关于读书的话。", "constraints": [{"type": "end", "text": "欢迎继续交流。"}]}
+{"id": "zh-0136", "type": "end", "prompt": "请以“希望能帮到你。”结尾，写一段关于音乐的话。", "constraints": [{"type": "end", "text": "希望能帮到你。"}]}
+{"id": "zh-0137", "type": "list", "prompt": "请用有序列表列出 5 个与春天相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0138", "type": "language", "prompt": "请用中文解释“hometown”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0139", "type": "punctuation", "prompt": "写一段关于大学生活的思考，至少提出 2 个问题（用问号）。", "constraints": [{"type": "punctuation", "mark": "？", "min": 2}]}
+{"id": "zh-0140", "type": "end", "prompt": "请以“谢谢。”结尾，写一段关于春天的话。", "constraints": [{"type": "end", "text": "谢谢。"}]}
+{"id": "zh-0141", "type": "case", "prompt": "请写一句关于运动的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0142", "type": "case", "prompt": "写一句关于四季的英文口号，所有字母都用小写。", "constraints": [{"type": "case", "mode": "lower"}]}
+{"id": "zh-0143", "type": "count", "prompt": "请用 4 段介绍旅行。", "constraints": [{"type": "count", "unit": "paragraph", "expected": 4}]}
+{"id": "zh-0144", "type": "count", "prompt": "请用正好 5 句话介绍健康饮食。", "constraints": [{"type": "count", "unit": "sentence", "expected": 5}]}
+{"id": "zh-0145", "type": "start", "prompt": "请以“首先，”开头，写一段关于春天的话。", "constraints": [{"type": "start", "text": "首先，"}]}
+{"id": "zh-0146", "type": "title", "prompt": "请写一篇关于大学生活的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0147", "type": "no_repeat", "prompt": "请写一段关于河流的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0148", "type": "position", "prompt": "请写两句话介绍读书，第一句必须包含“读书”。", "constraints": [{"type": "position", "word": "读书", "position": "first_sentence"}]}
+{"id": "zh-0149", "type": "format", "prompt": "请用 JSON 总结“音乐”，字段“主题”为字符串，“要点”为至少两个字符串组成的数组，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["主题", "要点"], "properties": {"主题": {"type": "string"}, "要点": {"type": "array", "minItems": 2, "items": {"type": "string"}}}}}]}
+{"id": "zh-0150", "type": "start", "prompt": "请以“简单来说，”开头，写一段关于环境保护的话。", "constraints": [{"type": "start", "text": "简单来说，"}]}
+{"id": "zh-0151", "type": "punctuation", "prompt": "写一段关于故乡的思考，至少提出 2 个问题（用问号）。", "constraints": [{"type": "punctuation", "mark": "？", "min": 2}]}
+{"id": "zh-0152", "type": "title", "prompt": "请写一篇关于人工智能的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0153", "type": "start", "prompt": "请以“先说结论：”开头，写一段关于城市交通的话。", "constraints": [{"type": "start", "text": "先说结论："}]}
+{"id": "zh-0154", "type": "paragraphs", "prompt": "请分 4 段介绍河流，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 4}]}
+{"id": "zh-0155", "type": "nth_paragraph_start", "prompt": "请写三段关于河流的文字，第二段以“其次，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "其次，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0156", "type": "length", "prompt": "写一篇关于故乡的短文，不少于 80 字。", "constraints": [{"type": "length", "min": 80}]}
+{"id": "zh-0157", "type": "format", "prompt": "请用 JSON 总结“故乡”，字段“主题”为字符串，“要点”为至少两个字符串组成的数组，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["主题", "要点"], "properties": {"主题": {"type": "string"}, "要点": {"type": "array", "minItems": 2, "items": {"type": "string"}}}}}]}
+{"id": "zh-0158", "type": "no_repeat", "prompt": "请写一段关于运动的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0159", "type": "nth_paragraph_start", "prompt": "请写三段关于人工智能的文字，第二段以“更重要的是，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "更重要的是，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0160", "type": "no_repeat", "prompt": "请写一段关于健康饮食的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0161", "type": "nth_paragraph_start", "prompt": "请写三段关于音乐的文字，第二段以“另一方面，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "另一方面，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0162", "type": "case", "prompt": "请写一句关于人工智能的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0163", "type": "format", "prompt": "请用 JSON 总结“四季”，字段“主题”为字符串，“要点”为至少两个字符串组成的数组，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["主题", "要点"], "properties": {"主题": {"type": "string"}, "要点": {"type": "array", "minItems": 2, "items": {"type": "string"}}}}}]}
+{"id": "zh-0164", "type": "length", "prompt": "用不超过 120 字介绍运动。", "constraints": [{"type": "length", "max": 120}]}
+{"id": "zh-0165", "type": "list", "prompt": "请用有序列表列出 5 个与河流相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0166", "type": "nth_paragraph_start", "prompt": "请写三段关于运动的文字，第二段以“更重要的是，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "更重要的是，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0167", "type": "paragraphs", "prompt": "请分 4 段介绍运动，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 4}]}
+{"id": "zh-0168", "type": "start", "prompt": "请以“简单来说，”开头，写一段关于人工智能的话。", "constraints": [{"type": "start", "text": "简单来说，"}]}
+{"id": "zh-0169", "type": "forbidden", "prompt": "介绍健康饮食，但不要使用“垃圾食品”这个词。", "constraints": [{"type": "forbidden", "words": ["垃圾食品"]}]}
+{"id": "zh-0170", "type": "count", "prompt": "请用正好 6 句话介绍四季。", "constraints": [{"type": "count", "unit": "sentence", "expected": 6}]}
+{"id": "zh-0171", "type": "case", "prompt": "写一句关于城市交通的英文口号，所有字母都用小写。", "constraints": [{"type": "case", "mode": "lower"}]}
+{"id": "zh-0172", "type": "forbidden", "prompt": "写一段关于故乡的文字，避免出现“城市”和“非常”。", "constraints": [{"type": "forbidden", "words": ["城市", "非常"]}]}
+{"id": "zh-0173", "type": "start", "prompt": "请以“先说结论：”开头，写一段关于音乐的话。", "constraints": [{"type": "start", "text": "先说结论："}]}
+{"id": "zh-0174", "type": "language", "prompt": "请用中文解释“the Internet”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0175", "type": "list", "prompt": "请用无序列表列出 4 个与城市交通相关的建议。", "constraints": [{"type": "list", "marker": "unordered", "min_items": 4}]}
+{"id": "zh-0176", "type": "position", "prompt": "请写两句话介绍春天，第一句必须包含“春天”。", "constraints": [{"type": "position", "word": "春天", "position": "first_sentence"}]}
+{"id": "zh-0177", "type": "forbidden", "prompt": "介绍运动，但不要使用“懒惰”这个词。", "constraints": [{"type": "forbidden", "words": ["懒惰"]}]}
+{"id": "zh-0178", "type": "punctuation", "prompt": "写一段推荐河流的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0179", "type": "paragraphs", "prompt": "请分 4 段介绍传统节日，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 4}]}
+{"id": "zh-0180", "type": "position", "prompt": "请写两句话评价传统节日，最后一句必须包含“节日”。", "constraints": [{"type": "position", "word": "节日", "position": "last_sentence"}]}
+{"id": "zh-0181", "type": "nth_paragraph_start", "prompt": "请写三段关于传统节日的文字，第二段以“与此同时，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "与此同时，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0182", "type": "list", "prompt": "请用无序列表列出 4 个与传统节日相关的建议。", "constraints": [{"type": "list", "marker": "unordered", "min_items": 4}]}
+{"id": "zh-0183", "type": "format", "prompt": "请以 JSON 对象输出关于河流的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0184", "type": "start", "prompt": "请以“在我看来，”开头，写一段关于健康饮食的话。", "constraints": [{"type": "start", "text": "在我看来，"}]}
+{"id": "zh-0185", "type": "paragraphs", "prompt": "请分 4 段介绍人工智能，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 4}]}
+{"id": "zh-0186", "type": "length", "prompt": "写一篇关于音乐的短文，不少于 80 字。", "constraints": [{"type": "length", "min": 80}]}
+{"id": "zh-0187", "type": "paragraphs", "prompt": "请分 2 段介绍春天，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 2}]}
+{"id": "zh-0188", "type": "nth_paragraph_start", "prompt": "请写三段关于春天的文字，第二段以“其次，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "其次，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0189", "type": "no_repeat", "prompt": "请写一段关于城市交通的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0190", "type": "list", "prompt": "请用有序列表列出 5 个与互联网相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0191", "type": "position", "prompt": "请写两句话介绍河流，第一句必须包含“河流”。", "constraints": [{"type": "position", "word": "河流", "position": "first_sentence"}]}
+{"id": "zh-0192", "type": "punctuation", "prompt": "写一段推荐健康饮食的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0193", "type": "nth_paragraph_start", "prompt": "请写三段关于环境保护的文字，第二段以“其次，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "其次，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0194", "type": "end", "prompt": "请以“谢谢。”结尾，写一段关于互联网的话。", "constraints": [{"type": "end", "text": "谢谢。"}]}
+{"id": "zh-0195", "type": "paragraphs", "prompt": "请分 4 段介绍旅行，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 4}]}
+{"id": "zh-0196", "type": "keyword", "prompt": "请围绕“音乐”写几句话，至少提到“音乐”“情绪”“生活”中的一个。", "constraints": [{"type": "keyword", "words": ["音乐", "情绪", "生活"], "mode": "any"}]}
+{"id": "zh-0197", "type": "punctuation", "prompt": "写一段推荐环境保护的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0198", "type": "case", "prompt": "请写一句关于互联网的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0199", "type": "format", "prompt": "请以 JSON 对象输出关于健康饮食的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0200", "type": "nth_paragraph_start", "prompt": "请写三段关于读书的文字，第二段以“其次，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "其次，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0201", "type": "format", "prompt": "请以 JSON 对象输出关于互联网的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0202", "type": "position", "prompt": "请写两句话评价音乐，最后一句必须包含“音乐”。", "constraints": [{"type": "position", "word": "音乐", "position": "last_sentence"}]}
+{"id": "zh-0203", "type": "no_repeat", "prompt": "请写一段关于故乡的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0204", "type": "punctuation", "prompt": "写一段推荐互联网的话，至少使用 3 个感叹号。", "constraints": [{"type": "punctuation", "mark": "！", "min": 3}]}
+{"id": "zh-0205", "type": "language", "prompt": "请用中文解释“music”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0206", "type": "list", "prompt": "请用无序列表列出 4 个与旅行相关的建议。", "constraints": [{"type": "list", "marker": "unordered", "min_items": 4}]}
+{"id": "zh-0207", "type": "nth_paragraph_start", "prompt": "请写三段关于四季的文字，第二段以“与此同时，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "与此同时，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0208", "type": "length", "prompt": "写一篇关于四季的短文，不少于 120 字。", "constraints": [{"type": "length", "min": 120}]}
+{"id": "zh-0209", "type": "title", "prompt": "请写一篇关于城市交通的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0210", "type": "keyword", "prompt": "请写一段介绍“环境保护”的话，必须同时包含“环境”和“保护”。", "constraints": [{"type": "keyword", "words": ["环境", "保护"], "mode": "all"}]}
+{"id": "zh-0211", "type": "forbidden", "prompt": "写一段关于音乐的文字，避免出现“噪音”和“非常”。", "constraints": [{"type": "forbidden", "words": ["噪音", "非常"]}]}
+{"id": "zh-0212", "type": "keyword", "prompt": "请围绕“故乡”写几句话，至少提到“故乡”“亲人”“生活”中的一个。", "constraints": [{"type": "keyword", "words": ["故乡", "亲人", "生活"], "mode": "any"}]}
+{"id": "zh-0213", "type": "list", "prompt": "请用有序列表列出 5 个与读书相关的事物。", "constraints": [{"type": "list", "marker": "ordered", "min_items": 5}]}
+{"id": "zh-0214", "type": "format", "prompt": "请以 JSON 对象输出关于人工智能的信息，必须包含字符串字段“名称”和整数字段“数量”，不要输出 JSON 以外的内容。", "constraints": [{"type": "format", "format": "json", "schema": {"type": "object", "required": ["名称", "数量"], "properties": {"名称": {"type": "string"}, "数量": {"type": "integer"}}}}]}
+{"id": "zh-0215", "type": "start", "prompt": "请以“需要强调的是，”开头，写一段关于运动的话。", "constraints": [{"type": "start", "text": "需要强调的是，"}]}
+{"id": "zh-0216", "type": "language", "prompt": "请用中文解释“environmental protection”这个概念，不要整段使用英文。", "constraints": [{"type": "language", "lang": "zh"}]}
+{"id": "zh-0217", "type": "length", "prompt": "用不超过 80 字介绍河流。", "constraints": [{"type": "length", "max": 80}]}
+{"id": "zh-0218", "type": "case", "prompt": "写一句关于传统节日的英文口号，所有字母都用小写。", "constraints": [{"type": "case", "mode": "lower"}]}
+{"id": "zh-0219", "type": "position", "prompt": "请写两句话评价旅行，最后一句必须包含“旅行”。", "constraints": [{"type": "position", "word": "旅行", "position": "last_sentence"}]}
+{"id": "zh-0220", "type": "title", "prompt": "请写一篇关于互联网的短文，第一行用 Markdown 一级标题（以“# ”开头）。", "constraints": [{"type": "title", "prefix": "# "}]}
+{"id": "zh-0221", "type": "punctuation", "prompt": "写一段关于四季的思考，至少提出 2 个问题（用问号）。", "constraints": [{"type": "punctuation", "mark": "？", "min": 2}]}
+{"id": "zh-0222", "type": "keyword", "prompt": "请写一段介绍“运动”的话，必须同时包含“运动”和“坚持”。", "constraints": [{"type": "keyword", "words": ["运动", "坚持"], "mode": "all"}]}
+{"id": "zh-0223", "type": "forbidden", "prompt": "介绍春天，但不要使用“冬天”这个词。", "constraints": [{"type": "forbidden", "words": ["冬天"]}]}
+{"id": "zh-0224", "type": "length", "prompt": "请写一段介绍“健康饮食”的文字，字数在 80 到 120 字之间。", "constraints": [{"type": "length", "min": 80, "max": 120}]}
+{"id": "zh-0225", "type": "case", "prompt": "写一句关于旅行的英文口号，所有字母都用小写。", "constraints": [{"type": "case", "mode": "lower"}]}
+{"id": "zh-0226", "type": "nth_paragraph_start", "prompt": "请写三段关于故乡的文字，第二段以“另一方面，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "另一方面，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0227", "type": "keyword", "prompt": "请写一段介绍“春天”的话，必须同时包含“春天”和“花朵”。", "constraints": [{"type": "keyword", "words": ["春天", "花朵"], "mode": "all"}]}
+{"id": "zh-0228", "type": "case", "prompt": "请写一句关于健康饮食的英文宣传语，所有字母都用大写。", "constraints": [{"type": "case", "mode": "upper"}]}
+{"id": "zh-0229", "type": "list", "prompt": "请用无序列表列出 4 个与音乐相关的建议。", "constraints": [{"type": "list", "marker": "unordered", "min_items": 4}]}
+{"id": "zh-0230", "type": "paragraphs", "prompt": "请分 3 段介绍故乡，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 3}]}
+{"id": "zh-0231", "type": "keyword", "prompt": "请围绕“旅行”写几句话，至少提到“旅行”“见闻”“生活”中的一个。", "constraints": [{"type": "keyword", "words": ["旅行", "见闻", "生活"], "mode": "any"}]}
+{"id": "zh-0232", "type": "nth_paragraph_start", "prompt": "请写三段关于互联网的文字，第二段以“更重要的是，”开头，段落之间空一行。", "constraints": [{"type": "nth_paragraph_start", "n": 2, "text": "更重要的是，"}, {"type": "paragraphs", "n": 3}]}
+{"id": "zh-0233", "type": "forbidden", "prompt": "介绍环境保护，但不要使用“污染”这个词。", "constraints": [{"type": "forbidden", "words": ["污染"]}]}
+{"id": "zh-0234", "type": "count", "prompt": "请用正好 4 句话介绍故乡。", "constraints": [{"type": "count", "unit": "sentence", "expected": 4}]}
+{"id": "zh-0235", "type": "length", "prompt": "请写一段介绍“大学生活”的文字，字数在 80 到 120 字之间。", "constraints": [{"type": "length", "min": 80, "max": 120}]}
+{"id": "zh-0236", "type": "no_repeat", "prompt": "请写一段关于春天的话，避免重复使用相同的四字短语。", "constraints": [{"type": "no_repeat", "ngram": 4, "max_repeat": 1}]}
+{"id": "zh-0237", "type": "keyword", "prompt": "请围绕“城市交通”写几句话，至少提到“交通”“地铁”“生活”中的一个。", "constraints": [{"type": "keyword", "words": ["交通", "地铁", "生活"], "mode": "any"}]}
+{"id": "zh-0238", "type": "paragraphs", "prompt": "请分 2 段介绍环境保护，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 2}]}
+{"id": "zh-0239", "type": "paragraphs", "prompt": "请分 2 段介绍城市交通，段落之间空一行。", "constraints": [{"type": "paragraphs", "n": 2}]}
+{"id": "zh-0240", "type": "keyword", "prompt": "请写一段介绍“河流”的话，必须同时包含“河流”和“水草”。", "constraints": [{"type": "keyword", "words": ["河流", "水草"], "mode": "all"}]}
