@@ -34,7 +34,7 @@ python -m src.checker \
 echo "== IFEval: ${TAG} =="
 lm_eval \
   --model vllm \
-  --model_args "pretrained=${MODEL},dtype=bfloat16,max_model_len=4096,gpu_memory_utilization=0.85,trust_remote_code=True,lora_local_path=${ADAPTER}" \
+  --model_args "pretrained=${MODEL},dtype=bfloat16,max_model_len=4096,gpu_memory_utilization=0.85,trust_remote_code=True,lora_local_path=${ADAPTER},enable_lora=True,max_lora_rank=16" \
   --tasks ifeval \
   --apply_chat_template \
   --batch_size "${BATCH_SIZE}" \
