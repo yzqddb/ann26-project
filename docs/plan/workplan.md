@@ -217,7 +217,7 @@ zh-test 要求：每条 1–3 个约束，模板与训练集隔离；约束解�
 | 登录 | SSH 密钥优先；如需密码请提供安全的录入方式 |
 | 时长 | 预计 30–45 GPU·h（生成 8–12、训练 10–15、评测 8–12、调试 5） |
 
-现有 `ssh_list` 中有 `server-4090`、`sc-gpu`、`sc-cpu` 等条目，但认证方式未验证；需要可用的别名与密钥。
+现有 `ssh_list` 中有 `server-4090`、`sc-gpu`、`sc-cpu` 等条目；`server-4090` 已于 2026-12-14 验证可用（见 11.2）。
 
 ### 11.1 数据盘容量明细
 
@@ -236,7 +236,18 @@ zh-test 要求：每条 1–3 个约束，模板与训练集隔离；约束解�
 
 **结论：申请 150GB 数据盘**；预算紧张时 100GB 也能跑，但需满足：不做 14B、不长期保留合并权重、定期清 pip/HF 缓存。50GB 数据盘不够（7B 权重 + 数据集 + 缓存就接近上限）。
 
-**挂载建议**：全部重资源放数据盘，系统盘只留 OS/驱动。设置 `HF_HOME=/data/hf`、`PIP_CACHE_DIR=/data/pip-cache`、`CONDA_ENVS_PATH=/data/conda-envs`、`TMPDIR=/data/tmp`；代码仓库可放 `/data/ann26-project`。
+**挂载建议**：全部重资源放数据盘，系统盘只留 OS/驱动。设置 `HF_HOME=/data/hf`、`PIP_CACHE_DIR=/data/pip-cache`、`CONDA_ENVS_PATH=/data/conda-envs`、`TMPDIR=/data/tmp`；代码仓库放 `/data/projects/ann26-project`。
+
+### 11.2 实际环境（2026-12-14 已确认）
+
+| 项 | 实际配置 |
+|---|---|
+| 主机 | `server-4090`，Ubuntu 22.04.5，10 vCPU / 31GB RAM，sudo 免密 |
+| GPU | RTX 4090 24GB，驱动 525.105.17，CUDA 12.0 |
+| 数据盘 | `/dev/vdb` 150GB，ext4（LABEL `data`，UUID `b1082533-076f-491c-9226-9ad33853f4a6`），挂载 `/data`，已写入 `/etc/fstab`（`defaults,nofail`） |
+| 仓库 | `/data/projects/ann26-project`，GitHub 走 SSH 部署密钥（HTTPS 被墙） |
+| Python | venv `/data/conda-envs/ann26`（Python 3.10.12） |
+| 网络 | HuggingFace 直连超时，统一 `HF_ENDPOINT=https://hf-mirror.com`；PyPI 用清华源 |
 
 ## 12. 风险与预案
 
