@@ -1,1 +1,11 @@
 local/
+data/raw/
+data/generated/
+data/processed/
+models/
+outputs/
+__pycache__/
+*.pyc
+.venv/
+wandb/
+.DS_Store
