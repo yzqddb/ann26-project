@@ -11,7 +11,8 @@ LIMIT=20 bash eval/run_e0_ifeval.sh        # 冒烟
 ```
 
 - 模型：`/data/models/Qwen2.5-7B-Instruct-ms`（Qwen2.5-7B-Instruct）
-- 后端：HF transformers，bf16，batch size 4（`BATCH_SIZE` 可覆盖）
+- 后端：vLLM（默认，`BACKEND=vllm`），bf16，`gpu_memory_utilization=0.85`；`BACKEND=hf` 可切回 transformers
+- batch size：vLLM 默认 `auto`，HF 默认 4（`BATCH_SIZE` 可覆盖）
 - 统一使用 `--apply_chat_template`，基线与微调模型保持同一评测协议
 - 输出：`/data/outputs/e0_ifeval/`，含聚合指标与逐样本 JSONL
 
