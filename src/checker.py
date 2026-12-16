@@ -23,7 +23,7 @@ from typing import Any
 
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 LATIN_RE = re.compile(r"[A-Za-z]")
-SENT_RE = re.compile(r"[。！？!?；;]+")
+SENT_RE = re.compile(r"[。！？!?]+")
 NONSPACE_RE = re.compile(r"\s+")
 NORM_RE = re.compile(r"[^\w\u4e00-\u9fff]+", re.UNICODE)
 
