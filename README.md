@@ -9,3 +9,5 @@
 - [E5 2K 无过滤对照](docs/results/e5.md)
 - [主结果汇总 E0 / E2 / E5](docs/results/main.md)
 - [检查器人工校准与 v1.1](docs/results/calibration.md)
+- [错误分析：count 与 no_repeat](docs/results/error_analysis.md)
+- [报告骨架](docs/report/outline.md)
