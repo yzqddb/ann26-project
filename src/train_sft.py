@@ -160,7 +160,7 @@ def main() -> int:
     model = get_peft_model(model, lora)
     model.print_trainable_parameters()
 
-    targs = TrainingArguments(
+    targs_kwargs = dict(
         output_dir=args.output,
         per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
@@ -183,6 +183,8 @@ def main() -> int:
         dataloader_num_workers=2,
         remove_unused_columns=False,
     )
+    valid_fields = set(TrainingArguments.__dataclass_fields__.keys())
+    targs = TrainingArguments(**{k: v for k, v in targs_kwargs.items() if k in valid_fields})
 
     trainer = Trainer(
         model=model,
