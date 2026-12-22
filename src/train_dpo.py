@@ -97,13 +97,11 @@ def main() -> int:
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
     )
 
-    dpo_cfg = DPOConfig(
+    dpo_kwargs = dict(
         output_dir=args.output,
         beta=args.beta,
         loss_type="sigmoid",
-        max_prompt_length=args.max_prompt_len,
         max_length=args.max_len,
-        precompute_ref_log_probs=True,
         per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
         num_train_epochs=args.epochs,
@@ -122,6 +120,11 @@ def main() -> int:
         seed=args.seed,
         remove_unused_columns=False,
     )
+    if "max_prompt_length" in DPOConfig.__dataclass_fields__:
+        dpo_kwargs["max_prompt_length"] = args.max_prompt_len
+    if "precompute_ref_log_probs" in DPOConfig.__dataclass_fields__:
+        dpo_kwargs["precompute_ref_log_probs"] = True
+    dpo_cfg = DPOConfig(**dpo_kwargs)
 
     trainer = DPOTrainer(
         model=model,
