@@ -3,11 +3,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import dataclass
 from pathlib import Path
 
 from src.build_ood_test import OOD_PHRASES, OOD_PREFIXES, OOD_SUFFIXES, OOD_TOPICS, build_ood, check_ngram_overlap
 from src.build_prompts_v2 import PHRASES, PREFIXES, SUFFIXES, TRAIN_TOPICS, build, validate_constraints
 from src.checker import check_constraint, check_item, count_sentences, split_sentences_v2
+from src.filter import filter_candidates
+from src.generate import check_diversity_gate, load_resume_state
+from src.io_utils import read_jsonl, write_json, write_jsonl
+from src.train_utils import filter_dataclass_kwargs, find_latest_checkpoint
 from src.zh_data import TOPICS as V1_TOPICS
 
 
@@ -169,6 +174,68 @@ class ConflictAndOODTests(unittest.TestCase):
             # DPO 与 hard_sft 严格 1:1 对齐（4 个混合题）
             self.assertEqual(rep["mixed_dpo_pairs"], 4)
             self.assertEqual(rep["hard_sft_n"], 4)
+
+
+class HelperUtilsTests(unittest.TestCase):
+    def test_io_utils_roundtrip_and_limit(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "sub" / "rows.jsonl"
+            data = [{"id": 1, "text": "中文"}, {"id": 2, "text": "测试"}, {"id": 3, "text": "样例"}]
+            write_jsonl(p, data)
+            self.assertEqual(read_jsonl(p), data)
+            self.assertEqual(read_jsonl(p, limit=2), data[:2])
+            jp = Path(td) / "sub" / "obj.json"
+            write_json(jp, {"ok": True, "n": 3})
+            self.assertEqual(json.loads(jp.read_text(encoding="utf-8")), {"ok": True, "n": 3})
+
+    def test_train_utils_checkpoint_and_dataclass_filter(self):
+        with tempfile.TemporaryDirectory() as td:
+            self.assertIsNone(find_latest_checkpoint(Path(td) / "missing"))
+            self.assertIsNone(find_latest_checkpoint(td))
+            for name in ("checkpoint-50", "checkpoint-150", "checkpoint-100", "checkpoint-bad"):
+                (Path(td) / name).mkdir()
+            self.assertEqual(Path(find_latest_checkpoint(td)).name, "checkpoint-150")
+
+        @dataclass
+        class DummyCfg:
+            lr: float = 1e-4
+            bf16: bool = True
+
+        filtered = filter_dataclass_kwargs(DummyCfg, {"lr": 5e-5, "bf16": False, "unknown_field": 123})
+        self.assertEqual(filtered, {"lr": 5e-5, "bf16": False})
+
+    def test_generate_resume_and_diversity_gate(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "out.jsonl"
+            write_jsonl(
+                p,
+                [
+                    {"id": "a", "sample_idx": 0, "response": "回答一"},
+                    {"id": "a", "sample_idx": 1, "response": "回答二"},
+                    {"id": "b", "sample_idx": 0, "response": "重复"},
+                    {"id": "b", "sample_idx": 1, "response": "重复"},
+                ],
+            )
+            done, by_id = load_resume_state(p)
+            self.assertEqual(done, {("a", 0), ("a", 1), ("b", 0), ("b", 1)})
+            ident, rate, mean_u = check_diversity_gate(["a", "b"], by_id, n=2, max_identical_rate=0.5)
+            self.assertEqual(ident, 1)
+            self.assertAlmostEqual(rate, 0.5)
+            self.assertAlmostEqual(mean_u, 1.5)
+            with self.assertRaises(RuntimeError):
+                check_diversity_gate(["a", "b"], by_id, n=2, max_identical_rate=0.25)
+
+    def test_filter_candidates_direct_api(self):
+        cs = [{"type": "end", "text": "以上。"}]
+        groups = {
+            "p1": [
+                {"id": "p1", "prompt": "题1", "constraints": cs, "response": "这是一段足够长的通过回答内容。以上。", "sample_idx": 0},
+                {"id": "p1", "prompt": "题1", "constraints": cs, "response": "这是一段足够长的失败回答内容。", "sample_idx": 1},
+            ]
+        }
+        sft, raw, hard, dpo, rep = filter_candidates(groups, version="v2", n=1, seed=42)
+        self.assertEqual((len(sft), len(raw), len(hard), len(dpo)), (1, 1, 1, 1))
+        self.assertEqual(rep["mixed_dpo_pairs"], 1)
 
 
 if __name__ == "__main__":

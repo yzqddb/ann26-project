@@ -16,9 +16,9 @@ import argparse
 import json
 import random
 from collections import Counter, defaultdict
-from pathlib import Path
 
 from src.checker import check_item
+from src.io_utils import read_jsonl, write_json, write_jsonl
 
 
 def _len_stats(texts: list[str]) -> dict:
@@ -45,42 +45,29 @@ def _to_sft_row(r: dict) -> dict:
     }
 
 
-def _write_jsonl(path: str, rows: list[dict]) -> None:
-    p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("w", encoding="utf-8") as f:
-        for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+def _to_dpo_row(chosen: dict, rejected: dict) -> dict:
+    return {
+        "id": chosen["id"],
+        "prompt": [{"role": "user", "content": chosen["prompt"]}],
+        "chosen": [{"role": "assistant", "content": chosen["response"]}],
+        "rejected": [{"role": "assistant", "content": rejected["response"]}],
+        "constraints": chosen["constraints"],
+    }
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="v2 候选过滤与 E2/E5/E2_hard/DPO 数据构造")
-    ap.add_argument("--input", required=True)
-    ap.add_argument("--sft-out", default="data/generated/sft_v2_1600.jsonl")
-    ap.add_argument("--raw-out", default="data/generated/raw_v2_1600.jsonl")
-    ap.add_argument("--hard-sft-out", default="data/generated/hard_sft_v2.jsonl")
-    ap.add_argument("--dpo-out", default="data/generated/dpo_v2.jsonl")
-    ap.add_argument("--report", default="data/generated/filter_report_v2.json")
-    ap.add_argument("--version", choices=["v1.1", "v2"], default="v2")
-    ap.add_argument("--n", type=int, default=1600, help="E2_v2 与 E5_v2 的唯一 prompt 数量")
-    ap.add_argument("--seed", type=int, default=42)
-    args = ap.parse_args()
-
-    groups: dict[str, list[dict]] = defaultdict(list)
-    with Path(args.input).open(encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            row = json.loads(line)
-            groups[str(row["id"])].append(row)
-
+def filter_candidates(
+    groups: dict[str, list[dict]],
+    version: str = "v2",
+    n: int = 1600,
+    seed: int = 42,
+) -> tuple[list[dict], list[dict], list[dict], list[dict], dict]:
+    """按 prompt 分组校验并导出 (sft_rows, raw_rows, hard_sft_rows, dpo_rows, report)。"""
     all_ids = sorted(groups.keys())
-    rng = random.Random(args.seed)
+    rng = random.Random(seed)
     rng.shuffle(all_ids)
 
-    stats = Counter()
-    type_stats: dict[str, Counter] = defaultdict(Counter)
+    stats: Counter[str] = Counter()
+    type_stats: dict[str, Counter[str]] = defaultdict(Counter)
     no_strict_by_type: Counter[str] = Counter()
     total_by_type: Counter[str] = Counter()
 
@@ -90,7 +77,7 @@ def main() -> int:
 
     for rid in all_ids:
         rows = sorted(groups[rid], key=lambda r: int(r.get("sample_idx", 0)))
-        checked = [(r, check_item(r, version=args.version)) for r in rows]
+        checked = [(r, check_item(r, version=version)) for r in rows]
         for c in rows[0].get("constraints", []):
             total_by_type[c["type"]] += 1
 
@@ -118,23 +105,20 @@ def main() -> int:
             continue
 
         # 每题严格 1 条通过回答（从通过候选中随机取 1 条，降低固定偏置）
-        chosen_sft = rng.choice(passes)
-        pass_pool.append(chosen_sft)
+        pass_pool.append(rng.choice(passes))
 
         if fails:
             # 混合结果题：每题严格 1 对 (chosen, rejected)，保证与 E2_hard 1:1 对齐
-            chosen_dpo = rng.choice(passes)
-            rejected_dpo = rng.choice(fails)
-            mixed_pairs.append((chosen_dpo, rejected_dpo))
+            mixed_pairs.append((rng.choice(passes), rng.choice(fails)))
 
-    if len(pass_pool) < args.n:
+    if len(pass_pool) < n:
         print(
-            f"WARNING: only {len(pass_pool)} passing unique prompts < requested --n {args.n}; "
+            f"WARNING: only {len(pass_pool)} passing unique prompts < requested --n {n}; "
             f"capping both E2 and E5 to {len(pass_pool)} for strict parity."
         )
         eff_n = len(pass_pool)
     else:
-        eff_n = args.n
+        eff_n = n
 
     sft_rows = [_to_sft_row(r) for r in pass_pool[:eff_n]]
     raw_slice = raw_pool[:eff_n]
@@ -142,21 +126,7 @@ def main() -> int:
     raw_strict_pass = sum(int(ok) for _, ok in raw_slice)
 
     hard_sft_rows = [_to_sft_row(ch) for ch, _ in mixed_pairs]
-    dpo_rows = [
-        {
-            "id": ch["id"],
-            "prompt": [{"role": "user", "content": ch["prompt"]}],
-            "chosen": [{"role": "assistant", "content": ch["response"]}],
-            "rejected": [{"role": "assistant", "content": rj["response"]}],
-            "constraints": ch["constraints"],
-        }
-        for ch, rj in mixed_pairs
-    ]
-
-    _write_jsonl(args.sft_out, sft_rows)
-    _write_jsonl(args.raw_out, raw_rows)
-    _write_jsonl(args.hard_sft_out, hard_sft_rows)
-    _write_jsonl(args.dpo_out, dpo_rows)
+    dpo_rows = [_to_dpo_row(ch, rj) for ch, rj in mixed_pairs]
 
     sft_set = {(r["prompt"], r["messages"][-1]["content"]) for r in sft_rows}
     raw_set = {(r["prompt"], r["messages"][-1]["content"]) for r in raw_rows}
@@ -173,8 +143,8 @@ def main() -> int:
     }
 
     report = {
-        "version": args.version,
-        "seed": args.seed,
+        "version": version,
+        "seed": seed,
         "prompts_total": len(all_ids),
         "candidates": stats["candidates"],
         "strict_candidate_acc": round(stats["strict_pass"] / max(1, stats["candidates"]), 4),
@@ -197,8 +167,35 @@ def main() -> int:
         },
         "by_type": by_type,
     }
-    Path(args.report).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return sft_rows, raw_rows, hard_sft_rows, dpo_rows, report
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="v2 候选过滤与 E2/E5/E2_hard/DPO 数据构造")
+    ap.add_argument("--input", required=True)
+    ap.add_argument("--sft-out", default="data/generated/sft_v2_1600.jsonl")
+    ap.add_argument("--raw-out", default="data/generated/raw_v2_1600.jsonl")
+    ap.add_argument("--hard-sft-out", default="data/generated/hard_sft_v2.jsonl")
+    ap.add_argument("--dpo-out", default="data/generated/dpo_v2.jsonl")
+    ap.add_argument("--report", default="data/generated/filter_report_v2.json")
+    ap.add_argument("--version", choices=["v1.1", "v2"], default="v2")
+    ap.add_argument("--n", type=int, default=1600, help="E2_v2 与 E5_v2 的唯一 prompt 数量")
+    ap.add_argument("--seed", type=int, default=42)
+    args = ap.parse_args()
+
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for row in read_jsonl(args.input):
+        groups[str(row["id"])].append(row)
+
+    sft_rows, raw_rows, hard_sft_rows, dpo_rows, report = filter_candidates(
+        groups, version=args.version, n=args.n, seed=args.seed
+    )
+
+    write_jsonl(args.sft_out, sft_rows)
+    write_jsonl(args.raw_out, raw_rows)
+    write_jsonl(args.hard_sft_out, hard_sft_rows)
+    write_jsonl(args.dpo_out, dpo_rows)
+    write_json(args.report, report)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 

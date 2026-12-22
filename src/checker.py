@@ -23,8 +23,9 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
-from pathlib import Path
 from typing import Any
+
+from src.io_utils import read_jsonl, write_json, write_jsonl
 
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 LATIN_RE = re.compile(r"[A-Za-z]")
@@ -183,10 +184,25 @@ def _schema_errors(obj: Any, schema: dict, path: str = "$", version: str = "v1.1
     return errs
 
 
+def _try_parse_schema(candidate: str, schema: dict, version: str) -> tuple[bool, list[str] | None, str | None]:
+    """尝试解析 JSON 并按 schema 校验，返回 (是否解析成功, schema 错误列表, 解析异常文本)。"""
+    try:
+        obj = json.loads(candidate)
+    except Exception as exc:  # noqa: BLE001
+        return False, None, str(exc)
+    return True, _schema_errors(obj, schema, version=version), None
+
+
+def _extract_braced_json(body: str) -> str | None:
+    i, j = body.find("{"), body.rfind("}")
+    return body[i : j + 1] if (i >= 0 and j > i) else None
+
+
 def v_format(text: str, c: dict, version: str = "v1.1") -> tuple[bool, bool, str]:
     fmt = c.get("format", "json")
     if fmt != "json":
         return False, False, f"unsupported format={fmt}"
+    schema = c.get("schema", {})
     raw = text.strip()
     has_fence = bool(FENCE_RE.match(raw))
     body = strip_fence(raw)
@@ -194,49 +210,36 @@ def v_format(text: str, c: dict, version: str = "v1.1") -> tuple[bool, bool, str
     if version == "v2":
         # v2 strict: 不允许外层 Markdown 代码围栏，必须整体直接为合法 JSON
         if not has_fence:
-            try:
-                obj = json.loads(raw)
-                errs = _schema_errors(obj, c.get("schema", {}), version="v2")
+            ok, errs, strict_err = _try_parse_schema(raw, schema, "v2")
+            if ok:
+                assert errs is not None
                 return not errs, not errs, "; ".join(errs) or "json ok"
-            except Exception as exc:  # noqa: BLE001
-                strict_err = str(exc)
         else:
             strict_err = "wrapped in markdown fence"
         # v2 loose: 允许去围栏或截取首个 { 到末个 }
-        for cand in (body,):
-            try:
-                obj = json.loads(cand)
-                errs = _schema_errors(obj, c.get("schema", {}), version="v2")
-                return False, not errs, "; ".join(errs) or f"json loose ok ({strict_err})"
-            except Exception:  # noqa: BLE001
-                pass
-        i, j = body.find("{"), body.rfind("}")
-        if i >= 0 and j > i:
-            try:
-                obj = json.loads(body[i : j + 1])
-                errs = _schema_errors(obj, c.get("schema", {}), version="v2")
+        ok, errs, _ = _try_parse_schema(body, schema, "v2")
+        if ok:
+            assert errs is not None
+            return False, not errs, "; ".join(errs) or f"json loose ok ({strict_err})"
+        braced = _extract_braced_json(body)
+        if braced is not None:
+            ok, errs, _ = _try_parse_schema(braced, schema, "v2")
+            if ok:
+                assert errs is not None
                 return False, not errs, "; ".join(errs) or "json recovered"
-            except Exception:  # noqa: BLE001
-                pass
         return False, False, f"json parse error: {strict_err}"
 
     # v1.1 原口径
-    obj, strict_err = None, None
-    try:
-        obj = json.loads(body)
-    except Exception as exc:  # noqa: BLE001
-        strict_err = str(exc)
-    if obj is not None:
-        errs = _schema_errors(obj, c.get("schema", {}), version="v1.1")
+    ok, errs, strict_err = _try_parse_schema(body, schema, "v1.1")
+    if ok:
+        assert errs is not None
         return not errs, not errs, "; ".join(errs) or "json ok"
-    i, j = body.find("{"), body.rfind("}")
-    if i >= 0 and j > i:
-        try:
-            obj = json.loads(body[i : j + 1])
-            errs = _schema_errors(obj, c.get("schema", {}), version="v1.1")
+    braced = _extract_braced_json(body)
+    if braced is not None:
+        ok, errs, _ = _try_parse_schema(braced, schema, "v1.1")
+        if ok:
+            assert errs is not None
             return False, not errs, "; ".join(errs) or "json recovered"
-        except Exception:  # noqa: BLE001
-            pass
     return False, False, f"json parse error: {strict_err}"
 
 
@@ -612,22 +615,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args(argv)
 
-    rows = []
-    with Path(args.input).open(encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            rows.append(json.loads(line))
-            if args.limit and len(rows) >= args.limit:
-                break
+    rows = read_jsonl(args.input, limit=args.limit)
     out, report = evaluate(rows, version=args.version)
     if args.output:
-        with Path(args.output).open("w", encoding="utf-8") as f:
-            for r in out:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        write_jsonl(args.output, out)
     if args.report:
-        Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        write_json(args.report, report)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 

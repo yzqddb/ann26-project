@@ -37,6 +37,8 @@ ann26-project/
 │   ├── filter.py             # v2 过滤与四组对齐数据集构造（E2_v2 / E5_v2 / E2_hard / E_DPO）
 │   ├── train_sft.py          # 4-bit QLoRA SFT 训练（bf16、断点续训）
 │   ├── train_dpo.py          # 4-bit QLoRA On-Policy DPO 训练（ref_model=None + 预计算 ref logprobs）
+│   ├── io_utils.py           # 标准库 JSON / JSONL 读写工具
+│   ├── train_utils.py        # SFT / DPO 共用 QLoRA 加载、checkpoint 续训与参数兼容工具
 │   ├── zh_data.py            # 历史 zh-test v1.1（240 条）生成器
 │   └── build_prompts.py      # 历史 v0 训练 prompt 生成器（保留供 v1 复盘）
 ├── data/zh_test/

@@ -9,21 +9,22 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import random
 import time
-from pathlib import Path
 
 import torch
 from datasets import Dataset
-from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
-    BitsAndBytesConfig,
-    Trainer,
-    TrainingArguments,
+from peft import get_peft_model
+from transformers import Trainer, TrainingArguments
+
+from src.io_utils import read_jsonl
+from src.train_utils import (
+    default_lora_config,
+    filter_dataclass_kwargs,
+    find_latest_checkpoint,
+    load_qlora_base_model,
+    load_tokenizer,
 )
 
 
@@ -45,40 +46,36 @@ def parse_args() -> argparse.Namespace:
 
 def build_rows(path: str, tokenizer, max_len: int, limit: int = 0) -> list[dict]:
     rows = []
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            msgs = row["messages"]
-            assert msgs[0]["role"] == "user" and msgs[-1]["role"] == "assistant"
-            prompt_text = tokenizer.apply_chat_template(
-                msgs[:-1], tokenize=False, add_generation_prompt=True
-            )
-            full_text = tokenizer.apply_chat_template(
-                msgs, tokenize=False, add_generation_prompt=False
-            )
-            prompt_ids = tokenizer(prompt_text, add_special_tokens=False)["input_ids"]
-            full_ids = tokenizer(full_text, add_special_tokens=False)["input_ids"]
-            if full_ids[: len(prompt_ids)] != prompt_ids:
-                raise RuntimeError(f"prompt is not a prefix of the full conversation: {row['id']}")
-            labels = list(full_ids)
-            for i in range(len(prompt_ids)):
-                labels[i] = -100
-            if len(full_ids) > max_len:
-                full_ids = full_ids[:max_len]
-                labels = labels[:max_len]
-            n_resp = sum(1 for x in labels if x != -100)
-            if n_resp < 4:
-                continue
-            rows.append(
-                {
-                    "input_ids": full_ids,
-                    "labels": labels,
-                    "attention_mask": [1] * len(full_ids),
-                    "length": len(full_ids),
-                }
-            )
+    for row in read_jsonl(path):
+        msgs = row["messages"]
+        assert msgs[0]["role"] == "user" and msgs[-1]["role"] == "assistant"
+        prompt_text = tokenizer.apply_chat_template(
+            msgs[:-1], tokenize=False, add_generation_prompt=True
+        )
+        full_text = tokenizer.apply_chat_template(
+            msgs, tokenize=False, add_generation_prompt=False
+        )
+        prompt_ids = tokenizer(prompt_text, add_special_tokens=False)["input_ids"]
+        full_ids = tokenizer(full_text, add_special_tokens=False)["input_ids"]
+        if full_ids[: len(prompt_ids)] != prompt_ids:
+            raise RuntimeError(f"prompt is not a prefix of the full conversation: {row['id']}")
+        labels = list(full_ids)
+        for i in range(len(prompt_ids)):
+            labels[i] = -100
+        if len(full_ids) > max_len:
+            full_ids = full_ids[:max_len]
+            labels = labels[:max_len]
+        n_resp = sum(1 for x in labels if x != -100)
+        if n_resp < 4:
+            continue
+        rows.append(
+            {
+                "input_ids": full_ids,
+                "labels": labels,
+                "attention_mask": [1] * len(full_ids),
+                "length": len(full_ids),
+            }
+        )
     if limit:
         rows = rows[:limit]
     return rows
@@ -103,26 +100,12 @@ class PadCollator:
         }
 
 
-def find_latest_checkpoint(output_dir: str) -> str | None:
-    p = Path(output_dir)
-    if not p.exists():
-        return None
-    ckpts = sorted(
-        (d for d in p.glob("checkpoint-*") if d.is_dir()),
-        key=lambda d: int(d.name.split("-")[-1]) if d.name.split("-")[-1].isdigit() else -1,
-    )
-    return str(ckpts[-1]) if ckpts else None
-
-
 def main() -> int:
     args = parse_args()
     random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "right"
+    tokenizer = load_tokenizer(args.model, padding_side="right")
 
     rows = build_rows(args.train, tokenizer, args.max_len, args.limit)
     lengths = sorted(r["length"] for r in rows)
@@ -133,31 +116,8 @@ def main() -> int:
     )
     ds = Dataset.from_list(rows)
 
-    bnb = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_use_double_quant=True,
-        bnb_4bit_compute_dtype=torch.bfloat16,
-    )
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model,
-        quantization_config=bnb,
-        device_map={"": 0},
-        torch_dtype=torch.bfloat16,
-        trust_remote_code=True,
-    )
-    model.config.use_cache = False
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=False)
-
-    lora = LoraConfig(
-        r=16,
-        lora_alpha=32,
-        lora_dropout=0.05,
-        bias="none",
-        task_type="CAUSAL_LM",
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
-    )
-    model = get_peft_model(model, lora)
+    model = load_qlora_base_model(args.model)
+    model = get_peft_model(model, default_lora_config())
     model.print_trainable_parameters()
 
     targs_kwargs = dict(
@@ -183,8 +143,7 @@ def main() -> int:
         dataloader_num_workers=2,
         remove_unused_columns=False,
     )
-    valid_fields = set(TrainingArguments.__dataclass_fields__.keys())
-    targs = TrainingArguments(**{k: v for k, v in targs_kwargs.items() if k in valid_fields})
+    targs = TrainingArguments(**filter_dataclass_kwargs(TrainingArguments, targs_kwargs))
 
     trainer = Trainer(
         model=model,

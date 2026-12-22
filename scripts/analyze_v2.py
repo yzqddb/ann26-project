@@ -7,19 +7,20 @@ import json
 import math
 import random
 import re
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.io_utils import read_jsonl
 
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 
 def load_judged(path: str) -> dict[str, dict]:
-    res: dict[str, dict] = {}
-    with Path(path).open(encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                r = json.loads(line)
-                res[str(r["id"])] = r
-    return res
+    return {str(r["id"]): r for r in read_jsonl(path)}
 
 
 def exact_mcnemar_p(b: int, c: int) -> float:

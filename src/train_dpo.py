@@ -9,17 +9,22 @@ Designed for 24GB L4 / 4090:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import random
 import time
-from pathlib import Path
 
 import torch
 from datasets import Dataset
-from peft import LoraConfig, prepare_model_for_kbit_training
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 from trl import DPOConfig, DPOTrainer
+
+from src.io_utils import read_jsonl
+from src.train_utils import (
+    default_lora_config,
+    filter_dataclass_kwargs,
+    find_latest_checkpoint,
+    load_qlora_base_model,
+    load_tokenizer,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -40,68 +45,29 @@ def parse_args() -> argparse.Namespace:
     return ap.parse_args()
 
 
-def find_latest_checkpoint(output_dir: str) -> str | None:
-    p = Path(output_dir)
-    if not p.exists():
-        return None
-    ckpts = sorted(
-        (d for d in p.glob("checkpoint-*") if d.is_dir()),
-        key=lambda d: int(d.name.split("-")[-1]) if d.name.split("-")[-1].isdigit() else -1,
-    )
-    return str(ckpts[-1]) if ckpts else None
-
-
 def main() -> int:
     args = parse_args()
     random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    rows = []
-    with Path(args.train).open(encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                r = json.loads(line)
-                rows.append({"prompt": r["prompt"], "chosen": r["chosen"], "rejected": r["rejected"]})
-    if args.limit:
-        rows = rows[: args.limit]
+    rows = [
+        {"prompt": r["prompt"], "chosen": r["chosen"], "rejected": r["rejected"]}
+        for r in read_jsonl(args.train, limit=args.limit or None)
+    ]
     print(f"loaded {len(rows)} DPO pairs from {args.train}", flush=True)
     ds = Dataset.from_list(rows)
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "left"
-
-    bnb = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_use_double_quant=True,
-        bnb_4bit_compute_dtype=torch.bfloat16,
-    )
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model,
-        quantization_config=bnb,
-        device_map={"": 0},
-        torch_dtype=torch.bfloat16,
-        trust_remote_code=True,
-    )
-    model.config.use_cache = False
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=False)
-
-    lora = LoraConfig(
-        r=16,
-        lora_alpha=32,
-        lora_dropout=0.05,
-        bias="none",
-        task_type="CAUSAL_LM",
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
-    )
+    tokenizer = load_tokenizer(args.model, padding_side="left")
+    model = load_qlora_base_model(args.model)
+    lora = default_lora_config()
 
     dpo_kwargs = dict(
         output_dir=args.output,
         beta=args.beta,
         loss_type="sigmoid",
         max_length=args.max_len,
+        max_prompt_length=args.max_prompt_len,
+        precompute_ref_log_probs=True,
         per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
         num_train_epochs=args.epochs,
@@ -120,11 +86,7 @@ def main() -> int:
         seed=args.seed,
         remove_unused_columns=False,
     )
-    if "max_prompt_length" in DPOConfig.__dataclass_fields__:
-        dpo_kwargs["max_prompt_length"] = args.max_prompt_len
-    if "precompute_ref_log_probs" in DPOConfig.__dataclass_fields__:
-        dpo_kwargs["precompute_ref_log_probs"] = True
-    dpo_cfg = DPOConfig(**dpo_kwargs)
+    dpo_cfg = DPOConfig(**filter_dataclass_kwargs(DPOConfig, dpo_kwargs))
 
     trainer = DPOTrainer(
         model=model,

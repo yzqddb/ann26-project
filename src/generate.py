@@ -15,8 +15,42 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from vllm import LLM, SamplingParams
-from vllm.lora.request import LoRARequest
+from src.io_utils import read_jsonl
+
+
+def load_resume_state(out_path: Path) -> tuple[set[tuple[str, int]], dict[str, set[str]]]:
+    """从已有输出 JSONL 恢复已完成键集合与各题去重回答集合。"""
+    done_keys: set[tuple[str, int]] = set()
+    existing_by_id: dict[str, set[str]] = defaultdict(set)
+    if out_path.exists():
+        for rec in read_jsonl(out_path):
+            rid = str(rec["id"])
+            done_keys.add((rid, int(rec.get("sample_idx", 0))))
+            existing_by_id[rid].add(rec.get("response", ""))
+    return done_keys, existing_by_id
+
+
+def check_diversity_gate(
+    target_ids: list[str],
+    existing_by_id: dict[str, set[str]],
+    n: int,
+    max_identical_rate: float,
+) -> tuple[int, float, float]:
+    """校验 n>1 采样时的回答多样性，超过全同率阈值时抛出 RuntimeError。"""
+    total = max(1, len(target_ids))
+    identical = sum(1 for rid in target_ids if len(existing_by_id.get(rid, set())) <= 1)
+    mean_unique = sum(len(existing_by_id.get(rid, set())) for rid in target_ids) / total
+    ident_rate = identical / total
+    print(
+        f"diversity check: prompts={len(target_ids)} all_identical={identical} "
+        f"({ident_rate:.3f}) mean_unique={mean_unique:.2f}/{n}",
+        flush=True,
+    )
+    if ident_rate > max_identical_rate:
+        raise RuntimeError(
+            f"diversity gate failed: all_identical_rate={ident_rate:.3f} > {max_identical_rate}"
+        )
+    return identical, ident_rate, mean_unique
 
 
 def main() -> int:
@@ -39,15 +73,7 @@ def main() -> int:
     ap.add_argument("--overwrite", action="store_true", help="忽略已有输出从头生成")
     args = ap.parse_args()
 
-    rows: list[dict] = []
-    with Path(args.input).open(encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            rows.append(json.loads(line))
-            if args.limit and len(rows) >= args.limit:
-                break
+    rows = read_jsonl(args.input, limit=args.limit)
     print(f"loaded {len(rows)} prompts from {args.input}", flush=True)
 
     out = Path(args.output)
@@ -55,30 +81,24 @@ def main() -> int:
     if args.overwrite and out.exists():
         out.unlink()
 
-    done_keys: set[tuple[str, int]] = set()
-    existing_by_id: dict[str, set[str]] = defaultdict(set)
-    if out.exists():
-        with out.open(encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                rec = json.loads(line)
-                done_keys.add((str(rec["id"]), int(rec.get("sample_idx", 0))))
-                existing_by_id[str(rec["id"])].add(rec.get("response", ""))
+    done_keys, existing_by_id = load_resume_state(out)
+    if done_keys:
         print(f"resuming: found {len(done_keys)} already-generated samples in {out}", flush=True)
 
     # 展开所有待生成 (prompt_idx, row, k)，始终用 n=1 + 独立 seed 避免 vLLM n>1 复用 RNG bug
-    tasks: list[tuple[int, dict, int]] = []
-    for idx, row in enumerate(rows):
-        rid = str(row["id"])
-        for k in range(args.n):
-            if (rid, k) not in done_keys:
-                tasks.append((idx, row, k))
+    tasks: list[tuple[int, dict, int]] = [
+        (idx, row, k)
+        for idx, row in enumerate(rows)
+        for k in range(args.n)
+        if (str(row["id"]), k) not in done_keys
+    ]
 
     if not tasks:
         print("all requested samples already exist; skipping generation.", flush=True)
     else:
+        from vllm import LLM, SamplingParams
+        from vllm.lora.request import LoRARequest
+
         llm = LLM(
             model=args.model,
             dtype="bfloat16",
@@ -138,19 +158,12 @@ def main() -> int:
 
     # 程序化多样性门控：n>1 且 temperature>0 时验证不存在采样退化
     if args.n > 1 and args.temperature > 0:
-        target_ids = [str(r["id"]) for r in rows]
-        identical = sum(1 for rid in target_ids if len(existing_by_id.get(rid, set())) <= 1)
-        mean_unique = sum(len(existing_by_id.get(rid, set())) for rid in target_ids) / max(1, len(target_ids))
-        ident_rate = identical / max(1, len(target_ids))
-        print(
-            f"diversity check: prompts={len(target_ids)} all_identical={identical} "
-            f"({ident_rate:.3f}) mean_unique={mean_unique:.2f}/{args.n}",
-            flush=True,
+        check_diversity_gate(
+            [str(r["id"]) for r in rows],
+            existing_by_id,
+            args.n,
+            args.max_identical_rate,
         )
-        if ident_rate > args.max_identical_rate:
-            raise RuntimeError(
-                f"diversity gate failed: all_identical_rate={ident_rate:.3f} > {args.max_identical_rate}"
-            )
     return 0
 
 
