@@ -109,7 +109,7 @@ def main() -> int:
         num_train_epochs=args.epochs,
         learning_rate=args.lr,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.05,
+        warmup_steps=3,
         logging_steps=10,
         save_strategy="steps",
         save_steps=args.save_steps,
