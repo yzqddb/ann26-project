@@ -21,6 +21,7 @@
 - **过滤必要性**：`E2_v2 - E5_v2` 在 `zh-test v1.1` strict `+5.83pt`（95% CI `[+2.29, +9.38]`）、`zh-test-ood` strict `+7.00pt`（`[+3.17, +11.00]`）。
 - **负边界信号优势**：`E_DPO - E2_v2` 在 `zh-test v1.1` strict `+3.33pt`（`[+0.62, +6.25]`）、`zh-test-ood` strict `+9.00pt`（`[+4.83, +13.33]`）；相对基座 `E0` 在零重叠 OOD 集上 strict `+15.67pt`（`[+11.00, +20.50]`）。
 - **无明显遗忘**：`GSM8K`（`76.5%` vs `75.5%`）与英文 `IFEval`（loose `74.86%` vs `74.31%`）均未见退化。
+- **开源权重**：最佳单卡 LoRA 权重（`E_DPO` seed 43）已发布至 HuggingFace Hub：[Flockenwirbel/Qwen2.5-7B-Instruct-ZhIF-DPO-LoRA](https://huggingface.co/Flockenwirbel/Qwen2.5-7B-Instruct-ZhIF-DPO-LoRA)。
 
 ---
 
