@@ -1,10 +1,10 @@
-"""QLoRA SFT for the self-generated constraint-following data.
+"""QLoRA SFT for the self-generated constraint-following data (L4-optimized + auto-resume).
 
 Usage:
     python -m src.train_sft \
-        --train /data/outputs/sft_2k.jsonl \
-        --output /data/outputs/e2_lora \
-        --epochs 2 --lr 2e-4 --max-len 2048
+        --train /content/work/sft_v2_1600.jsonl \
+        --output /content/drive/MyDrive/ann26_v2/e2_v2_s42 \
+        --epochs 2 --lr 2e-4 --max-len 1024 --batch-size 4 --grad-accum 4 --seed 42
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import json
 import os
 import random
 import time
+from pathlib import Path
 
 import torch
 from datasets import Dataset
@@ -28,14 +29,15 @@ from transformers import (
 
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="/data/models/Qwen2.5-7B-Instruct-ms")
-    ap.add_argument("--train", default="/data/outputs/sft_2k.jsonl")
-    ap.add_argument("--output", default="/data/outputs/e2_lora")
+    ap.add_argument("--model", default=os.environ.get("MODEL", "Qwen/Qwen2.5-7B-Instruct"))
+    ap.add_argument("--train", required=True)
+    ap.add_argument("--output", required=True)
     ap.add_argument("--epochs", type=float, default=2.0)
     ap.add_argument("--lr", type=float, default=2e-4)
-    ap.add_argument("--max-len", type=int, default=2048)
-    ap.add_argument("--batch-size", type=int, default=1)
-    ap.add_argument("--grad-accum", type=int, default=16)
+    ap.add_argument("--max-len", type=int, default=1024)
+    ap.add_argument("--batch-size", type=int, default=4)
+    ap.add_argument("--grad-accum", type=int, default=4)
+    ap.add_argument("--save-steps", type=int, default=50)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=0, help="debug: use only N rows")
     return ap.parse_args()
@@ -59,7 +61,6 @@ def build_rows(path: str, tokenizer, max_len: int, limit: int = 0) -> list[dict]
             prompt_ids = tokenizer(prompt_text, add_special_tokens=False)["input_ids"]
             full_ids = tokenizer(full_text, add_special_tokens=False)["input_ids"]
             if full_ids[: len(prompt_ids)] != prompt_ids:
-                # Qwen template is stable, but keep a hard failure over silent corruption.
                 raise RuntimeError(f"prompt is not a prefix of the full conversation: {row['id']}")
             labels = list(full_ids)
             for i in range(len(prompt_ids)):
@@ -68,13 +69,14 @@ def build_rows(path: str, tokenizer, max_len: int, limit: int = 0) -> list[dict]
                 full_ids = full_ids[:max_len]
                 labels = labels[:max_len]
             n_resp = sum(1 for x in labels if x != -100)
-            if n_resp < 8:
+            if n_resp < 4:
                 continue
             rows.append(
                 {
                     "input_ids": full_ids,
                     "labels": labels,
                     "attention_mask": [1] * len(full_ids),
+                    "length": len(full_ids),
                 }
             )
     if limit:
@@ -101,6 +103,17 @@ class PadCollator:
         }
 
 
+def find_latest_checkpoint(output_dir: str) -> str | None:
+    p = Path(output_dir)
+    if not p.exists():
+        return None
+    ckpts = sorted(
+        (d for d in p.glob("checkpoint-*") if d.is_dir()),
+        key=lambda d: int(d.name.split("-")[-1]) if d.name.split("-")[-1].isdigit() else -1,
+    )
+    return str(ckpts[-1]) if ckpts else None
+
+
 def main() -> int:
     args = parse_args()
     random.seed(args.seed)
@@ -112,7 +125,7 @@ def main() -> int:
     tokenizer.padding_side = "right"
 
     rows = build_rows(args.train, tokenizer, args.max_len, args.limit)
-    lengths = sorted(len(r["input_ids"]) for r in rows)
+    lengths = sorted(r["length"] for r in rows)
     print(
         f"train rows={len(rows)} tokens p50={lengths[len(lengths)//2]} "
         f"p95={lengths[int(len(lengths)*0.95)]} max={lengths[-1]}",
@@ -134,7 +147,7 @@ def main() -> int:
         trust_remote_code=True,
     )
     model.config.use_cache = False
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=False)
 
     lora = LoraConfig(
         r=16,
@@ -156,8 +169,11 @@ def main() -> int:
         lr_scheduler_type="cosine",
         warmup_ratio=0.03,
         logging_steps=10,
-        save_strategy="epoch",
+        save_strategy="steps",
+        save_steps=args.save_steps,
         save_total_limit=2,
+        group_by_length=True,
+        length_column_name="length",
         bf16=True,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
@@ -174,8 +190,11 @@ def main() -> int:
         train_dataset=ds,
         data_collator=PadCollator(tokenizer.pad_token_id),
     )
+    resume = find_latest_checkpoint(args.output)
+    if resume:
+        print(f"resuming SFT from {resume}", flush=True)
     start = time.time()
-    trainer.train()
+    trainer.train(resume_from_checkpoint=resume)
     trainer.save_model(args.output)
     tokenizer.save_pretrained(args.output)
     print(f"training done in {(time.time() - start)/60:.1f} min; adapter at {args.output}", flush=True)

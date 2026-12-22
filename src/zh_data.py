@@ -186,10 +186,12 @@ def gen_position(i: int) -> tuple[str, list[dict]]:
     word = t["kw"][0]
     if i % 2 == 0:
         return f"请写两句话介绍{t['zh']}，第一句必须包含“{word}”。", [
-            {"type": "position", "word": word, "position": "first_sentence"}
+            {"type": "position", "word": word, "position": "first_sentence"},
+            {"type": "count", "unit": "sentence", "expected": 2},
         ]
     return f"请写两句话评价{t['zh']}，最后一句必须包含“{word}”。", [
-        {"type": "position", "word": word, "position": "last_sentence"}
+        {"type": "position", "word": word, "position": "last_sentence"},
+        {"type": "count", "unit": "sentence", "expected": 2},
     ]
 
 
