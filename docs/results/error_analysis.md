@@ -29,7 +29,7 @@ E2 在 zh-test 240 条上的全部 count（30 条约束）与 no_repeat（15 条
 - `zh-0158`：`帮助我们`；
 - `zh-0189`：`交通系统`。
 
-strict 要求任意 4-gram 最多出现 1 次；loose 放宽到 2 次，所以这些样本 strict fail、loose pass。模型倾向复用固定搭配与衔接语，属于真实退化，不是分词或标点问题。
+strict 要求任意 4-gram 最多出现 1 次；loose 改查 5-gram（`n+1`）最多出现 1 次（与 `src/checker.py` 和 `constraints_v0.md` 一致），所以这些样本因第 5 字不同而 strict fail、loose pass。模型倾向复用固定搭配与衔接语，属于真实退化，不是分词或标点问题。
 
 ## 对验证器的结论
 

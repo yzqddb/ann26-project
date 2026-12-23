@@ -1,41 +1,44 @@
-"""QLoRA SFT for the self-generated constraint-following data.
+"""QLoRA SFT for the self-generated constraint-following data (L4-optimized + auto-resume).
 
 Usage:
     python -m src.train_sft \
-        --train /data/outputs/sft_2k.jsonl \
-        --output /data/outputs/e2_lora \
-        --epochs 2 --lr 2e-4 --max-len 2048
+        --train /content/work/sft_v2_1600.jsonl \
+        --output /content/drive/MyDrive/ann26_v2/e2_v2_s42 \
+        --epochs 2 --lr 2e-4 --max-len 1024 --batch-size 4 --grad-accum 4 --seed 42
 """
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import random
 import time
 
 import torch
 from datasets import Dataset
-from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-from transformers import (
-    AutoModelForCausalLM,
-    AutoTokenizer,
-    BitsAndBytesConfig,
-    Trainer,
-    TrainingArguments,
+from peft import get_peft_model
+from transformers import Trainer, TrainingArguments
+
+from src.io_utils import read_jsonl
+from src.train_utils import (
+    default_lora_config,
+    filter_dataclass_kwargs,
+    find_latest_checkpoint,
+    load_qlora_base_model,
+    load_tokenizer,
 )
 
 
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="/data/models/Qwen2.5-7B-Instruct-ms")
-    ap.add_argument("--train", default="/data/outputs/sft_2k.jsonl")
-    ap.add_argument("--output", default="/data/outputs/e2_lora")
+    ap.add_argument("--model", default=os.environ.get("MODEL", "Qwen/Qwen2.5-7B-Instruct"))
+    ap.add_argument("--train", required=True)
+    ap.add_argument("--output", required=True)
     ap.add_argument("--epochs", type=float, default=2.0)
     ap.add_argument("--lr", type=float, default=2e-4)
-    ap.add_argument("--max-len", type=int, default=2048)
-    ap.add_argument("--batch-size", type=int, default=1)
-    ap.add_argument("--grad-accum", type=int, default=16)
+    ap.add_argument("--max-len", type=int, default=1024)
+    ap.add_argument("--batch-size", type=int, default=4)
+    ap.add_argument("--grad-accum", type=int, default=4)
+    ap.add_argument("--save-steps", type=int, default=50)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=0, help="debug: use only N rows")
     return ap.parse_args()
@@ -43,40 +46,36 @@ def parse_args() -> argparse.Namespace:
 
 def build_rows(path: str, tokenizer, max_len: int, limit: int = 0) -> list[dict]:
     rows = []
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            msgs = row["messages"]
-            assert msgs[0]["role"] == "user" and msgs[-1]["role"] == "assistant"
-            prompt_text = tokenizer.apply_chat_template(
-                msgs[:-1], tokenize=False, add_generation_prompt=True
-            )
-            full_text = tokenizer.apply_chat_template(
-                msgs, tokenize=False, add_generation_prompt=False
-            )
-            prompt_ids = tokenizer(prompt_text, add_special_tokens=False)["input_ids"]
-            full_ids = tokenizer(full_text, add_special_tokens=False)["input_ids"]
-            if full_ids[: len(prompt_ids)] != prompt_ids:
-                # Qwen template is stable, but keep a hard failure over silent corruption.
-                raise RuntimeError(f"prompt is not a prefix of the full conversation: {row['id']}")
-            labels = list(full_ids)
-            for i in range(len(prompt_ids)):
-                labels[i] = -100
-            if len(full_ids) > max_len:
-                full_ids = full_ids[:max_len]
-                labels = labels[:max_len]
-            n_resp = sum(1 for x in labels if x != -100)
-            if n_resp < 8:
-                continue
-            rows.append(
-                {
-                    "input_ids": full_ids,
-                    "labels": labels,
-                    "attention_mask": [1] * len(full_ids),
-                }
-            )
+    for row in read_jsonl(path):
+        msgs = row["messages"]
+        assert msgs[0]["role"] == "user" and msgs[-1]["role"] == "assistant"
+        prompt_text = tokenizer.apply_chat_template(
+            msgs[:-1], tokenize=False, add_generation_prompt=True
+        )
+        full_text = tokenizer.apply_chat_template(
+            msgs, tokenize=False, add_generation_prompt=False
+        )
+        prompt_ids = tokenizer(prompt_text, add_special_tokens=False)["input_ids"]
+        full_ids = tokenizer(full_text, add_special_tokens=False)["input_ids"]
+        if full_ids[: len(prompt_ids)] != prompt_ids:
+            raise RuntimeError(f"prompt is not a prefix of the full conversation: {row['id']}")
+        labels = list(full_ids)
+        for i in range(len(prompt_ids)):
+            labels[i] = -100
+        if len(full_ids) > max_len:
+            full_ids = full_ids[:max_len]
+            labels = labels[:max_len]
+        n_resp = sum(1 for x in labels if x != -100)
+        if n_resp < 4:
+            continue
+        rows.append(
+            {
+                "input_ids": full_ids,
+                "labels": labels,
+                "attention_mask": [1] * len(full_ids),
+                "length": len(full_ids),
+            }
+        )
     if limit:
         rows = rows[:limit]
     return rows
@@ -106,13 +105,10 @@ def main() -> int:
     random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "right"
+    tokenizer = load_tokenizer(args.model, padding_side="right")
 
     rows = build_rows(args.train, tokenizer, args.max_len, args.limit)
-    lengths = sorted(len(r["input_ids"]) for r in rows)
+    lengths = sorted(r["length"] for r in rows)
     print(
         f"train rows={len(rows)} tokens p50={lengths[len(lengths)//2]} "
         f"p95={lengths[int(len(lengths)*0.95)]} max={lengths[-1]}",
@@ -120,44 +116,24 @@ def main() -> int:
     )
     ds = Dataset.from_list(rows)
 
-    bnb = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_use_double_quant=True,
-        bnb_4bit_compute_dtype=torch.bfloat16,
-    )
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model,
-        quantization_config=bnb,
-        device_map={"": 0},
-        torch_dtype=torch.bfloat16,
-        trust_remote_code=True,
-    )
-    model.config.use_cache = False
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
-
-    lora = LoraConfig(
-        r=16,
-        lora_alpha=32,
-        lora_dropout=0.05,
-        bias="none",
-        task_type="CAUSAL_LM",
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
-    )
-    model = get_peft_model(model, lora)
+    model = load_qlora_base_model(args.model)
+    model = get_peft_model(model, default_lora_config())
     model.print_trainable_parameters()
 
-    targs = TrainingArguments(
+    targs_kwargs = dict(
         output_dir=args.output,
         per_device_train_batch_size=args.batch_size,
         gradient_accumulation_steps=args.grad_accum,
         num_train_epochs=args.epochs,
         learning_rate=args.lr,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.03,
+        warmup_steps=6,
         logging_steps=10,
-        save_strategy="epoch",
+        save_strategy="steps",
+        save_steps=args.save_steps,
         save_total_limit=2,
+        group_by_length=True,
+        length_column_name="length",
         bf16=True,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
@@ -167,6 +143,7 @@ def main() -> int:
         dataloader_num_workers=2,
         remove_unused_columns=False,
     )
+    targs = TrainingArguments(**filter_dataclass_kwargs(TrainingArguments, targs_kwargs))
 
     trainer = Trainer(
         model=model,
@@ -174,8 +151,11 @@ def main() -> int:
         train_dataset=ds,
         data_collator=PadCollator(tokenizer.pad_token_id),
     )
+    resume = find_latest_checkpoint(args.output)
+    if resume:
+        print(f"resuming SFT from {resume}", flush=True)
     start = time.time()
-    trainer.train()
+    trainer.train(resume_from_checkpoint=resume)
     trainer.save_model(args.output)
     tokenizer.save_pretrained(args.output)
     print(f"training done in {(time.time() - start)/60:.1f} min; adapter at {args.output}", flush=True)
