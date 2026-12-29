@@ -8,7 +8,7 @@
 
 ## 核心结果速览（v2 双 seed 42 / 43）
 
-完整统计检验（20k 逐题均值配对 bootstrap 95% CI、精确 McNemar 检验、OOD 5 子集拆解与 `distinct-4` 防退化指标）见 [docs/results/v2_main.md](docs/results/v2_main.md)。
+完整统计检验（20k 逐题均值配对 bootstrap 95% CI、精确 McNemar 检验、OOD 5 子集拆解与 `distinct-4` 防退化指标）见 [docs/results/v2_main.md](docs/results/v2_main.md)。撰写最终报告、海报与演讲稿的详细素材、口径说明和“主张—证据—限定”表见 [docs/report/summary.md](docs/report/summary.md)。
 
 | 实验 | 训练数据与方法 | `zh-test v1.1` (240) strict (s42 / s43 → 均值) | `zh-test-ood` (300) strict (s42 / s43 → 均值) | 英文 `IFEval` (541) strict / loose (均值) | `GSM8K` (n=200, flex) |
 | --- | --- | --- | --- | --- | ---: |
@@ -63,7 +63,7 @@ ann26-project/
 │   ├── plan/workplan.md      # 工作计划
 │   ├── spec/                 # constraints_v0.md 与 constraints_v2.md
 │   ├── results/              # v2_main.md（主结论）及历史 v1 复盘记录（e0/e2/e5/e7/main/calibration/error_analysis）
-│   └── report/               # 报告大纲 outline.md 与自动生成的图表 figures/
+│   └── report/               # 总结底稿 summary.md、报告大纲 outline.md 与图表 figures/
 ├── requirements-train.txt    # 训练环境依赖（torch/transformers/peft/trl/bitsandbytes）
 └── requirements-vllm.txt     # 推理与评测环境依赖（vllm/lm-eval[ifeval]）
 ```
