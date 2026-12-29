@@ -42,7 +42,7 @@ LABELS = {
     "E5_v2": "E5_v2\n(Unfiltered)",
     "E2_v2": "E2_v2\n(Filtered SFT)",
     "E2_hard": "E2_hard\n(Hard SFT)",
-    "E_DPO": "E_DPO\n(On-Policy)",
+    "E_DPO": "E_DPO\n(Self-Gen DPO)",
 }
 
 
@@ -161,7 +161,12 @@ def plot_fig1_main(res_dir: Path, out_dir: Path) -> None:
         if key == "zh_v11":
             ax.legend(loc="lower right", frameon=True, fontsize=8)
 
-    fig.suptitle("v2 Main Results across Chinese (v1.1 & OOD) and English IFEval (Seeds 42 & 43)", y=1.03, fontsize=12, fontweight="bold")
+    fig.suptitle(
+        "v2 Main Results across Chinese (v1.1 & OOD) and English IFEval (2-Seed Mean; E0 & E2_hard Single Run)",
+        y=1.03,
+        fontsize=11.5,
+        fontweight="bold",
+    )
     fig.tight_layout()
     save_fig(fig, out_dir, "fig1_main_comparison")
 
@@ -200,7 +205,7 @@ def plot_fig2_ood_splits(res_dir: Path, ood_path: Path, out_dir: Path) -> None:
     ax.set_xticklabels([lbl for _, lbl in splits], fontsize=9.2)
     ax.set_ylabel("Strict Accuracy (%)")
     ax.set_ylim(0, 102)
-    ax.set_title("zh-test-ood Breakdown: Multi-Constraint Composition & Unseen Held-Out Constraints (2-Seed Mean)")
+    ax.set_title("zh-test-ood Breakdown: Multi-Constraint Composition & Unseen Constraints (2-Seed Mean; E0 & E2_hard Single Run)")
     ax.legend(ncol=5, loc="upper right", frameon=True, fontsize=8.5)
     fig.tight_layout()
     save_fig(fig, out_dir, "fig2_ood_splits")
@@ -233,7 +238,7 @@ def plot_fig3_type_heatmap(res_dir: Path, out_dir: Path) -> None:
 
     cbar = fig.colorbar(im, ax=ax, shrink=0.85)
     cbar.set_label("Strict Accuracy Δ vs. E0 (pt)")
-    ax.set_title("Per-Constraint Strict Δ vs. E0 on zh-test-ood (2-Seed Mean)")
+    ax.set_title("Per-Constraint Strict Δ vs. E0 on zh-test-ood (2-Seed Mean; E2_hard s42)")
     ax.grid(False)
     fig.tight_layout()
     save_fig(fig, out_dir, "fig3_type_delta_heatmap")
@@ -247,10 +252,14 @@ def plot_fig4_quality(res_dir: Path, out_dir: Path) -> None:
     d4_vals = []
 
     for name, tags in GROUPS:
-        # 使用 seed=42 输出画长度分布与 distinct-4
-        texts = [r["response"] for r in load_jsonl(res_dir / f"eval_{tags[0]}" / "zh_ood.jsonl")]
-        len_lists.append([len(t) for t in texts])
-        d4_vals.append(distinct_4(texts))
+        all_lens = []
+        d4_seeds = []
+        for t in tags:
+            texts = [r["response"] for r in load_jsonl(res_dir / f"eval_{t}" / "zh_ood.jsonl")]
+            all_lens.extend(len(x) for x in texts)
+            d4_seeds.append(distinct_4(texts))
+        len_lists.append(all_lens)
+        d4_vals.append(float(np.mean(d4_seeds)))
 
     bp = ax1.boxplot(len_lists, tick_labels=names, patch_artist=True, showfliers=False, widths=0.52)
     for patch, name in zip(bp["boxes"], names):
@@ -260,7 +269,7 @@ def plot_fig4_quality(res_dir: Path, out_dir: Path) -> None:
         med.set_color("#111111")
         med.set_linewidth(1.5)
     ax1.set_ylabel("Response Length (chars)")
-    ax1.set_title("zh-test-ood Response Length Distribution (seed=42)")
+    ax1.set_title("zh-test-ood Response Length (2-Seed Pooled; E0 & E2_hard Single Run)")
 
     xs = np.arange(len(names))
     bars = ax2.bar(xs, d4_vals, width=0.55, color=[COLORS[n] for n in names], alpha=0.88, edgecolor="#222222", linewidth=0.6, zorder=3)
@@ -270,7 +279,7 @@ def plot_fig4_quality(res_dir: Path, out_dir: Path) -> None:
     ax2.set_xticklabels(names)
     ax2.set_ylim(0.65, 0.85)
     ax2.set_ylabel("CJK 4-gram Diversity (Distinct-4)")
-    ax2.set_title("Lexical Diversity Check (Anti-Gaming / Format Collapse)")
+    ax2.set_title("Lexical Diversity (2-Seed Mean; E0 & E2_hard Single Run)")
 
     fig.tight_layout()
     save_fig(fig, out_dir, "fig4_length_and_quality")
