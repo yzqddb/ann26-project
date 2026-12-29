@@ -9,3 +9,15 @@ __pycache__/
 .venv/
 wandb/
 .DS_Store
+docs/report/render/
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.out
+docs/report/*.bbl
+docs/report/*.blg
+docs/poster/*.aux
+docs/poster/*.log
+docs/poster/*.out
+docs/poster/*.nav
+docs/poster/*.snm
+docs/poster/*.toc

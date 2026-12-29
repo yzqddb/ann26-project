@@ -25,6 +25,16 @@
 
 ---
 
+## 最终提交材料
+
+- **课程报告（7 页，中文）**：[docs/report/main.pdf](docs/report/main.pdf)；LaTeX 源文件 [docs/report/main.tex](docs/report/main.tex)。
+- **展示海报（A0 竖版）**：[docs/poster/poster.pdf](docs/poster/poster.pdf)；LaTeX 源文件 [docs/poster/poster.tex](docs/poster/poster.tex)。
+- **答辩用详细素材**：[docs/report/summary.md](docs/report/summary.md)（主张—证据—限定、讲稿提纲、数字口径）。
+- 报告与海报的图表均由 [scripts/plot_results.py](scripts/plot_results.py) 从 v2 评测 JSON/JSONL 自动生成；模板分别保留在 `docs/report/template/` 与 `docs/poster/template/`。
+- 作者栏中的成员姓名与学号仍需按实际名单替换（`docs/report/main.tex` 与 `docs/poster/poster.tex` 的 `\author`）。
+
+---
+
 ## 仓库结构
 
 ```text
@@ -63,7 +73,8 @@ ann26-project/
 │   ├── plan/workplan.md      # 工作计划
 │   ├── spec/                 # constraints_v0.md 与 constraints_v2.md
 │   ├── results/              # v2_main.md（主结论）及历史 v1 复盘记录（e0/e2/e5/e7/main/calibration/error_analysis）
-│   └── report/               # 总结底稿 summary.md、报告大纲 outline.md 与图表 figures/
+│   ├── report/               # 最终报告 main.tex/main.pdf、summary.md、outline.md 与 figures/
+│   └── poster/               # A0 海报 poster.tex/poster.pdf、figures/ 与模板
 ├── requirements-train.txt    # 训练环境依赖（torch/transformers/peft/trl/bitsandbytes）
 └── requirements-vllm.txt     # 推理与评测环境依赖（vllm/lm-eval[ifeval]）
 ```

@@ -1,0 +1,150 @@
+%==============================================================================
+%== template for LATEX poster =================================================
+%==============================================================================
+%
+%--A0 beamer slide-------------------------------------------------------------
+\documentclass[final]{beamer}
+\usepackage[orientation=portrait,size=a0,
+            scale=1.25         % font scale factor
+           ]{beamerposter}
+\usepackage{subfigure}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{soul}
+\usepackage{wrapfig,lipsum,booktabs}
+\usepackage{color}
+\usepackage{rotating}
+\usepackage{bigdelim}
+\usepackage{CJKutf8}
+        
+\geometry{
+  hmargin=2.5cm, % little modification of margins
+}
+
+\newcommand{\minitab}[2][l]{\begin{tabular}{#1}#2\end{tabular}}
+
+%
+\usepackage[utf8]{inputenc}
+
+\linespread{1.15}
+%
+%==The poster style============================================================
+\usetheme{sharelatex}
+
+%==Title, date and authors of the poster=======================================
+\CJK{UTF8}{gbsn}
+
+\title
+[人工神经网络 2023 秋季] % Conference
+{标题（突出任务、方法创新点）}
+
+\author{ % Authors
+张三，李四，王五
+}
+%\date{\today}
+
+
+\begin{document}
+
+\begin{frame}[t]
+%==============================================================================
+\begin{multicols}{2}
+%==============================================================================
+%==The poster content==========================================================
+%==============================================================================
+
+
+\section{引言}
+
+\textbf{不同选题的内容偏重可能不同，请参考大作业报告来规划海报内容。例如：复现工作的其中一部分重点在于额外任务的完成；比赛的一部分重点在于不同尝试对性能的影响。下面的说明仅做参考。}
+
+\textbf{简洁、明确}的描述你的任务。适当的引用相关工作（只保留最重要的）\cite{BERT}。
+
+\textbf{明确的、分点}解释你的创新点。例如，本工作的创新点为三个部分：
+(1)我们提出了新的任务。
+(2)我们提出了一种新的模型。
+(3)我们提出在某任务上的性能超过了已有的工作。
+
+建议使用图表帮助读者快速理解。引用方法：图\ref{fig:introduction}。
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{example-image-a}
+    \caption{详细解释你的图的含义。该解释可以有多行或多句话。该解释可以有多行或多句话。该解释可以有多行或多句话。}
+    \label{fig:introduction}
+\end{figure}
+
+\section{模型与方法}
+
+\textbf{准确的}描述你的模型，尽量使用容易理解的公式进行描述。
+如果位置不够，尽量突出你方法最重要的部分。推荐使用图来描绘你的模型。
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{example-image-a}
+    \caption{详细解释图的含义。例如，(1) 红线代表已有工作的方法。 (2) 蓝线代表我们的方法。}
+    \label{fig:model}
+\end{figure}
+\pagebreak % 用于控制分页
+
+可以使用多个小节。
+
+\subsection{小节1}
+
+小节1的内容。
+
+\subsection{小节2}
+
+小节2的内容。
+
+
+
+
+\section{实验}
+
+简述实验设置，说明任务数据集名字与特点。
+
+给出主要的实验结果，简要说明Baseline和使用的评价指标。
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lcccc}
+    \toprule
+                & Precision & Recall & F1 \\
+    \midrule
+    Baseline1  & 0.787  & 0.86 & 0.82   \\
+    Baseline2  & 0.461  & 0.813 & 0.272    \\
+    \hline
+    Your Model  & \textbf{0.837} & \textbf{0.907} & \textbf{0.859}  \\
+    \bottomrule
+  \end{tabular}
+  \caption{实验结果。最好的结果可以加粗，方便观察。}
+  \label{result}
+\end{table}
+
+列出部分能够证明结论，或具有启发性的实验结果。可选的有：
+
+1. 给出模型的可视化结果或例子。
+
+2. 给出消融实验结果，即删去模型的某一部分对比性能。
+
+3. 讨论模型的迁移能力、鲁棒性。
+
+\section{Conclusion}
+
+简单的总结你的工作。你们的工作中发现了什么有价值的东西，模型是否能进一步拓展到什么任务，对以后的工作有什么启示。
+
+\subsection{References}
+
+% 只保留最重要的引用
+
+\bibliographystyle{unsrt}
+\bibliography{cite}
+
+\end{multicols}
+%==============================================================================
+\end{frame}
+
+\end{document}
+
+\endCJK

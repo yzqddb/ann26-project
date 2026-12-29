@@ -1,0 +1,249 @@
+\documentclass{article}
+
+% 课程报告模板：编译方式建议 xelatex 或 pdflatex + CJK。
+% 若使用 Overleaf，请将编译器设为 XeLaTeX，并保留 CJKutf8 与 gbsn 字体。
+\usepackage[final, nonatbib]{Project_Proposal}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{CJKutf8}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{graphicx}
+\usepackage{multirow}
+
+\newcommand{\Ezero}{\texttt{E0}}
+\newcommand{\Efive}{\texttt{E5\_v2}}
+\newcommand{\Etwo}{\texttt{E2\_v2}}
+\newcommand{\Ehard}{\texttt{E2\_hard}}
+\newcommand{\Edpo}{\texttt{E\_DPO}}
+
+\title{中文可验证指令遵循的同规模自验证闭环：\\确定性规则过滤与同题偏好优化的实证研究}
+
+\author{
+  ANN 大作业项目组 \\
+  成员姓名、学号待补充 \\
+  代码与权重：\url{https://github.com/yzqddb/ann26-project}
+}
+
+\begin{document}
+\begin{CJK*}{UTF8}{gbsn}
+
+\maketitle
+
+\begin{abstract}
+大模型指令遵循能力的自动提升通常依赖人工标注或更强的教师模型。本文研究一个受限但可复现的问题：单个 7B 开源模型能否仅依靠自身生成与确定性 Python 规则验证器，形成中文可验证约束的自提升闭环；以及“反馈如何被利用”是否比“是否有反馈”更重要。我们构建 16 类中文可验证约束、8 项检查器修复与 3 类零词典 held-out 约束，并构造与训练集主题、模板、13-gram 均零重叠的 300 条 OOD 测试集。在 Qwen2.5-7B-Instruct 上，我们比较无过滤 SFT、严格过滤 SFT、混合难题 SFT 与同题正负对 DPO 四类数据利用方式。结果表明：无过滤自生成 SFT 在两个中文基准上都低于零样本基座；严格过滤相对无过滤在 zh-test 与 OOD strict 上分别提升 5.83 与 7.00 个百分点；同题 DPO 仅用 691 对数据，就在 OOD strict 上比 1,600 条过滤 SFT 高 9.00 个百分点、比基座高 15.67 个百分点，且英文 IFEval loose 与 GSM8K 未见明显退化。消融同时表明，该增益来自“难题筛选 + 负边界对比 + 更少数据”的组合，负边界信号的独立贡献尚不显著；未见格式约束的零样本迁移仍然很弱。本文的贡献主要是一套可复现的中文约束闭环、一个零模板重叠的 OOD 基准，以及一组包含负结果与工程排雷的受控实证。
+\end{abstract}
+
+\section{引言}
+
+可验证约束的指令遵循评测把“是否听话”拆成长度、关键词、句数、段落、首尾、大小写、标点、JSON 格式等可由程序判定的条件，因而比开放对话中的人工偏好更客观、更可复现。IFEval 将这一思想系统化，并提供了英文基准\cite{zhou2023ifeval}。中文侧的情况不同：一方面缺少同构的、可程序验证的测试集；另一方面，中文对齐数据往往依赖人工标注或更强教师模型蒸馏，成本高，也难以回答“同规模模型能否自我提升”这一研究问题。
+
+本文关心三个层次的问题。第一，在零人工训练标签、无更强教师的条件下，7B 模型用自生成回答加手写规则验证器，能否提升自己的中文约束遵循能力。第二，验证器的反馈应如何被利用：把所有自生成回答直接做 SFT，还是先做严格过滤；过滤是不是可有可无的“锦上添花”。第三，除了“只取正例”的拒绝采样，能否把同一道题目的通过回答与失败回答组成偏好对，用 DPO 利用失败样本中的负边界信息；这种信号是否比纯正例 SFT 更样本高效、更能泛化到未见的模板与约束。
+
+我们并不提出新的 RLHF 算法，而是在中文可验证约束场景下做受控实证。具体贡献如下：
+\begin{itemize}
+  \item \textbf{约束体系与检查器}：整理 16 类中文可验证约束的 \texttt{checker v1.1}，在 v2 中修复 8 类系统性漏洞，加入内容卫生门控与 3 类零词典 held-out 约束（\texttt{no\_digits}、\texttt{separator}、\texttt{no\_english}），并给出显式的冲突互斥矩阵。
+  \item \textbf{零模板重叠 OOD 基准}：构建 \texttt{zh-test-ood} 300 条，包含 105 条双约束、105 条三约束与 90 条 held-out；它与 2,400 条训练 prompt 的主题、起止短语、JSON Schema 与 13-gram 重叠率均为 0.0\%。
+  \item \textbf{受控消融}：在同一基座上比较 \Ezero、\Efive、\Etwo、\Ehard 与 \Edpo 五组，主实验双 seed 复现，使用 20k 次逐题配对 bootstrap 与精确 McNemar 检验，并补充英文 IFEval 与 GSM8K 回归。
+  \item \textbf{工程排雷}：定位并修复 vLLM 在 $n>1$ 时的采样退化，解释 v1 中“过滤/无过滤数据 MD5 相同”的根因；通过 60 条人工校准发现规则检查器的分号句末假阳性与题面欠约束。这些负结果本身构成方法学贡献。
+\end{itemize}
+
+一句话概括主要发现：\textbf{过滤是底线，负边界是增量}。无过滤 SFT 会伤害严格遵循；严格过滤能带来稳定正收益；把失败样本组织成同题偏好对，则能用更少数据获得更好的 OOD 泛化，但“负信号”本身尚未被干净隔离。
+
+\section{相关工作}
+
+\textbf{可验证指令遵循评测。} IFEval 将指令拆成可程序验证的约束，并以 prompt-level 与 instruction-level 的 strict/loose 通过率评测\cite{zhou2023ifeval}。本文借用其“确定性验证”的思想，但重新设计中文约束、检查器与测试集，并额外构造零模板重叠的 OOD 集。
+
+\textbf{自生成数据与拒绝采样。} ReST 与 STaR 用模型自身生成、再由过滤器或答案筛选，迭代地构造训练数据\cite{gulcehre2023rest,zelikman2022star}。AutoIF 进一步用规则与执行反馈自动构造指令遵循数据\cite{dong2024autoif}。本文的 \Etwo 可视为“同规模、无强教师”的拒绝采样 SFT；\Efive 则是对照的“不拒绝”版本。与这些工作不同，我们重点回答“过滤是否必要”，并把失败样本继续用于偏好优化。
+
+\textbf{偏好优化与参数高效微调。} DPO 直接用偏好对优化策略，无需显式奖励模型\cite{rafailov2023dpo}；QLoRA 通过 4-bit 量化与低秩适配器，使 7B 模型可在单卡 24GB 上微调\cite{dettmers2023qlora}。本文的 \Edpo 使用同题 strict-pass/strict-fail 回答构造偏好对，属于“on-policy 数据 + offline DPO”的一次性对齐，而不是在线迭代。
+
+\section{方法}
+
+\subsection{任务定义}
+
+给定中文 prompt $x$ 与约束集合 $C=\{c_1,\dots,c_m\}$，模型生成回答 $y\sim\pi_\theta(\cdot\mid x)$。确定性检查器 $V(x,y,C)\in\{0,1\}^m$ 对每条约束给出判定；\emph{strict} 要求所有约束同时满足，\emph{loose} 允许规范内的标点、空白与 $\pm 10\%$ 数量差异。评测指标为 prompt-level 通过率，即一道题的所有约束作为整体判定。
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm,
+  box/.style={draw, rounded corners, align=center, text width=0.78\linewidth, inner sep=4pt, font=\small},
+  >=Latex
+]
+\node[box] (p) {2,400 条中文约束 prompt（48 个训练主题）};
+\node[box, below=of p] (g) {Qwen2.5-7B-Instruct 自生成 $n=4$（9,600 条候选）};
+\node[box, below=of g] (c) {\texttt{checker v2} 确定性判定：strict / loose};
+\node[box, below=of c] (d) {四组对齐数据：\Etwo{} 过滤 SFT / \Efive{} 无过滤 SFT / \Ehard{} 难题 SFT / \Edpo{} 同题正负对};
+\node[box, below=of d] (e) {冻结评测：zh-test v1.1 / zh-test-ood / IFEval / GSM8K};
+\foreach \a/\b in {p/g,g/c,c/d,d/e} \draw[->] (\a) -- (\b);
+\end{tikzpicture}
+\caption{同规模自验证闭环。所有训练数据均由基座自身生成，由确定性规则检查器判定；评测集在训练前冻结。}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{约束体系与检查器}
+
+\texttt{checker v1.1} 覆盖 16 类约束，分为四组：
+\begin{itemize}
+  \item 长度与内容：\texttt{length}、\texttt{keyword}、\texttt{forbidden}；
+  \item 结构（一）：\texttt{count}、\texttt{paragraphs}、\texttt{nth\_paragraph\_start}、\texttt{position}；
+  \item 结构（二）：\texttt{list}、\texttt{title}、\texttt{start}、\texttt{end}；
+  \item 风格：\texttt{language}、\texttt{case}、\texttt{punctuation}、\texttt{no\_repeat}；
+  \item 格式：\texttt{format}（JSON Schema）。
+\end{itemize}
+v2 在训练前冻结，并修复了 8 类会系统性改变通过率的漏洞，例如：引号切句不再把右引号切成独立句；\texttt{count(paragraph)} 的 loose 改用单换行分段；\texttt{case} 要求至少 5 个拉丁字母，防止“末尾加一个字母”作弊；\texttt{no\_repeat} 按非汉字边界分段后再抽 4-gram；\texttt{format(json)} 的 strict 禁止代码围栏；连续相同标点折叠计数；非格式题正文至少 10 个非空白字符，防止“谢谢。”白嫖首尾约束。
+
+训练 prompt 由程序化模板生成，并通过冲突互斥矩阵校验。典型硬互斥包括：\texttt{start} 与 \texttt{title} 不能同时出现；\texttt{paragraphs} 与 \texttt{count(paragraph)} 互斥；\texttt{title} 与段落类约束互斥；\texttt{end} 与“最后一句位置”互斥；\texttt{list} 与句数/段数约束互斥；\texttt{no\_repeat} 与 4 字及以上主题名互斥。参数相容性也会检查，例如标点次数约束要求句数足够，位置约束要求总句数至少为 3。
+
+除 16 类训练约束外，OOD 额外使用 3 类“零词典”held-out 约束：\texttt{no\_digits}（全文不含阿拉伯/全角数字）、\texttt{separator}（用独立行 \verb|---| 恰好分成 $n$ 个非空部分）、\texttt{no\_english}（全文不含拉丁字母）。它们不出现在任何训练 prompt 中，用于测“未见约束”的零样本迁移，而不是测记忆。
+
+\subsection{自生成与四组数据}
+
+训练 prompt 共 2,400 条，来自 48 个主题；每个主题有 3 个关键词、1 个禁用词，模板库包含 15 组前缀/后缀、12 组衔接短语与 6 种 JSON Schema。约束数量配比为 40\% 单约束、45\% 双约束、15\% 三约束；随机种子 2026。
+
+v1 曾直接使用 vLLM 的 $n=2$ 采样，导致同一 prompt 的多个样本高度相同，甚至使“过滤”与“无过滤”两个数据集完全相同（MD5 一致）。v2 将 $n=4$ 展开为 4 次 $n=1$ 请求，每个样本使用独立种子 $\text{seed}+k\cdot100003+\text{idx}$，开启 prefix caching，并加入多样性熔断：若同一 prompt 的 4 条样本全部相同的比例超过 25\%，直接报错。16 题冒烟中 \texttt{all\_identical}=0/16、\texttt{mean\_unique}=4.00/4；全量 9,600 条候选通过门控。
+
+四组数据严格对齐：
+\begin{itemize}
+  \item \Etwo：从“至少 1 条 strict 通过”的题中随机取 1,600 题，每题随机取 1 条通过回答；平均 222.8 字。
+  \item \Efive：全部题无条件取 \texttt{sample\_idx}=0，不做任何通过预筛；1,600 个唯一 prompt，strict 通过率 71.63\%，平均 219.9 字。它与 \Etwo 的精确重叠率为 20.31\%（325/1,600），不是同一份数据。
+  \item \Ehard：同题既有 strict pass 又有 strict fail 的“混合难题”，只取 chosen；691 题，与 DPO 严格 1:1 同题。
+  \item \Edpo：同批 691 题，每题 1 对 (chosen, rejected)，chosen 通过、rejected 失败。
+\end{itemize}
+全量候选中 strict 通过率为 70.87\%，loose 为 83.61\%；有 379/2,400 道题没有任何 strict 通过回答（15.79\%），这些题不会进入 \Etwo。
+
+\subsection{训练目标与配置}
+
+SFT 只对 assistant token 计算负对数似然：
+\begin{equation}
+\mathcal{L}_{\mathrm{SFT}}(\theta)=-\mathbb{E}_{(x,y^{+})}\sum_{t}\log\pi_\theta(y^{+}_t\mid x,y^{+}_{<t}).
+\end{equation}
+DPO 使用同题偏好对 $(x,y^{+},y^{-})$：
+\begin{equation}
+\mathcal{L}_{\mathrm{DPO}}(\theta)=-\mathbb{E}\left[\log\sigma\left(\beta\log\frac{\pi_\theta(y^{+}\mid x)}{\pi_{\mathrm{ref}}(y^{+}\mid x)}-\beta\log\frac{\pi_\theta(y^{-}\mid x)}{\pi_{\mathrm{ref}}(y^{-}\mid x)}\right)\right],
+\end{equation}
+其中 $\pi_{\mathrm{ref}}$ 为冻结基座，$\beta=0.1$。所有训练采用 4-bit NF4 双重量化 QLoRA，LoRA rank 16、$\alpha=32$、dropout 0.05，作用于 q/k/v/o/gate/up/down 七个投影；SFT 学习率 $2\times10^{-4}$、2 epochs，DPO 学习率 $5\times10^{-5}$、1 epoch，最大长度 1,024。SFT 有效 batch 16，DPO 有效 batch 16；单卡 24GB（L4）完成。
+
+\section{实验设置}
+
+\textbf{基座与算力。} 基座为 Qwen2.5-7B-Instruct\cite{qwen2024qwen25}，所有训练在单张 L4 24GB 上完成；评测时先将 LoRA 以 bf16 合并，再用 vLLM 统一推理，避免训练/推理框架差异。
+
+\textbf{评测集。}（1）\texttt{zh-test v1.1}：240 条，16 类，210 条单约束 + 30 条双约束；与 v1 历史基线可比，但在 v1 校准后修改过一次，因此不是完全预注册，v2 训练/评测前已冻结。（2）\texttt{zh-test-ood}：300 条 = 105 条双约束 + 105 条三约束 + 90 条 held-out（三类各 30，每条再叠加 1 条基础约束）；与训练集主题、起止短语、JSON Schema、13-gram 重叠率均为 0.0\%。（3）英文 IFEval：541 条，prompt-level strict/loose。（4）GSM8K：固定 200 条，flexible-match，作为通用数学推理回归，不做显著性主张。
+
+\textbf{对照与统计。} \Ezero 为零样本基座；\Efive 为真无过滤 SFT；\Etwo 为严格过滤 SFT；\Ehard 控制“只挑难题”的影响；\Edpo 为同题正负对 DPO。主实验使用 seed 42/43；\Ehard 只有 seed 42，因此涉及它的检验单独标注。双 seed 先将每个 seed 的逐题 0/1 取平均，再做 20k 次逐题配对 bootstrap，绝不把 $K\times N$ 当作独立样本；单 seed 使用精确 McNemar 检验。所有区间为 95\% CI，未做多重比较校正，结论按探索性分析表述。
+
+\section{实验结果}
+
+\subsection{主结果}
+
+表~\ref{tab:main} 给出双 seed 均值。三组对照的排序在两个 seed 上完全一致：\Edpo $>$ \Etwo $>$ \Ezero $>$ \Efive。
+
+\begin{table}[t]
+\centering
+\caption{主结果。中文为 prompt-level strict/loose；英文 IFEval 为 prompt-level；GSM8K 为 flexible-match。\Ehard 仅 seed 42。}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+\multirow{2}{*}{方法} & \multicolumn{2}{c}{zh-test (240)} & \multicolumn{2}{c}{zh-test-ood (300)} & \multicolumn{2}{c}{IFEval (541)} & GSM8K \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & strict & loose & strict & loose & strict & loose & (200) \\
+\midrule
+\Ezero & 84.58 & 91.67 & 48.33 & 71.67 & 72.64 & 74.31 & 75.5 \\
+\Efive & 82.71 & 91.25 & 48.00 & 73.33 & 71.26 & 72.92 & 75.5 \\
+\Etwo & 88.54 & 94.79 & 55.00 & 76.17 & 71.26 & 73.38 & 76.5 \\
+\Ehard & 89.58 & 95.42 & 58.00 & 75.67 & 71.72 & 74.31 & -- \\
+\Edpo & \textbf{91.88} & \textbf{96.67} & \textbf{64.00} & \textbf{80.50} & \textbf{71.54} & \textbf{74.86} & \textbf{76.5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{无过滤会伤害严格遵循。} \Efive 在 zh-test 上为 82.71，低于 \Ezero 的 84.58；在 OOD 上为 48.00，也略低于 48.33。它的 loose 并不差（zh 91.25、OOD 73.33），说明模型并非完全退化，而是把“格式正确但约束未全满足”的回答也学进了策略，strict 首当其冲。\Efive 的训练数据中约 28.37\% 的样本本身 strict fail，这是负迁移的直接来源。
+
+\textbf{严格过滤带来稳定正收益。} \Etwo 在 zh-test 与 OOD strict 上分别为 88.54 与 55.00，相对 \Efive 提升 5.83 与 7.00 个百分点；双 seed bootstrap 的 95\% CI 分别为 $[+2.29,+9.38]$ 与 $[+3.17,+11.00]$，均不跨 0。单 seed McNemar 的 $p$ 值分别为 0.0033 与 0.0013。相对基座，\Etwo 的 OOD strict 提升 6.67（单 seed $p=0.0105$），zh strict 提升 3.96，但 zh 的单 seed $p=0.052$，属于边缘证据；loose 的提升更稳（单 seed $+3.75$，$p=0.035$）。这说明“宽松通过”更容易被自生成数据改善，严格全约束仍然更难。
+
+\textbf{同题 DPO 在 OOD 上最强。} \Edpo 在 zh-test 与 OOD strict 上达到 91.88 与 64.00。相对 \Etwo，OOD strict 提升 9.00（CI $[+4.83,+13.33]$），zh 双 seed 提升 3.33（CI $[+0.62,+6.25]$）；相对基座，OOD strict 提升 15.67（CI $[+11.00,+20.50]$），zh 提升 7.29（CI $[+3.12,+11.67]$）。但 zh 的 DPO 优势并不在每个 seed 上都稳定：seed 42 仅比 \Etwo 高 1.25（$p=0.65$），seed 43 高 5.42；因此应写成“双 seed 均值显著、单 seed 方向一致但方差较大”，而不是“每个 seed 都显著”。
+
+\textbf{增益不能全部归因于负信号。} \Ehard 只取混合难题的 chosen，仍有 89.58/58.00，比 \Etwo 的 OOD 高 3.00，但不显著（$p=0.23$）。\Edpo 相对 \Ehard 再高 4.67 strict（$p=0.12$）、5.00 loose（$p=0.058$），方向一致但未达显著。更稳妥的结论是：\textbf{难题筛选、同题负例与更少数据（691 对 vs 1,600 条）共同带来样本效率与 OOD 优势；负边界信号的独立贡献是正向的，但尚未被干净隔离。}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig1_main_comparison.pdf}
+\caption{五组模型在 zh-test、zh-test-ood 与英文 IFEval 上的主对比。中文与英文均报告 prompt-level strict；柱为双 seed 均值，黑点为单 seed 实测，未另画误差棒。}
+\label{fig:main}
+\end{figure}
+
+\subsection{泛化到零模板重叠 OOD}
+
+图~\ref{fig:ood} 将 OOD 拆成五个子集。增益主要来自多约束组合：\texttt{multi\_3c} 从 32.4 提升到 52.4（+20.0），\texttt{multi\_2c} 从 58.1 提升到 76.2（+18.1）。这说明 DPO 学到的不只是单约束格式，而是“多约束同时满足”的边界。三类 held-out 的表现并不一致：\texttt{no\_english} 从 76.7 到 80.0，略有改善；\texttt{no\_digits} 从 83.3 到 80.0，反而下降；\texttt{separator} 从 6.7 到 11.7（seed 42 为 16.7），虽接近翻倍但绝对水平仍很低。训练中从未出现独立行 \verb|---| 分栏，模型没有把“分隔符是硬格式”迁移过来。这是本文最重要的负结果之一：\textbf{零样本格式迁移没有被真正解决，不能宣称“学会了未见约束”。}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig2_ood_splits.pdf}
+\caption{zh-test-ood 五个子集的 strict 通过率。多约束组合是主要增益来源；\texttt{separator} 仍是最弱项。}
+\label{fig:ood}
+\end{figure}
+
+\subsection{重点约束、英文与通用能力}
+
+表~\ref{tab:main} 与图~\ref{fig:type} 显示，结构类约束（段落、第 $n$ 段开头、首尾、大小写）普遍容易学；真正难的是全局计数、精确重复与格式细节。\texttt{count} 从基座 60.0 到 \Etwo 的 63.3、再到 \Edpo 的 66.7；\texttt{no\_repeat} 从 60.0 到 60.0、再到 80.0。DPO 对“去重”特别有效，因为同一题的 rejected 回答往往就是重复 4-gram 的负例；但 \texttt{count} 的绝对水平仍低，模型对“全局句数预算”依然不敏感。
+
+英文与通用能力方面，IFEval strict 从 72.64 降到 71.54（均值低 1.1 个百分点），loose 从 74.31 升到 74.86；seed 43 的 DPO strict 与基座持平。GSM8K 从 75.5 到 76.5（约 2 题），未做显著性检验。我们使用“未观察到明显遗忘”，而不是“无遗忘/完全保持”；IFEval strict 的回退应主动报告，不能用 loose 的略升掩盖。
+
+质量方面，DPO 的平均输出长度为 209.5 字，高于基座的 181.1 字；\texttt{distinct-4} 为 0.7603，低于基座的 0.7841（图~\ref{fig:quality}）。这表示 DPO 更愿意展开，也更模板化；当前证据只能说明“没有坍塌式退化”，不能说明“文风自然”。
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_type_delta_heatmap.pdf}\\
+  {\small (a) 分类型 strict 相对基座的 $\Delta$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_length_and_quality.pdf}\\
+  {\small (b) 输出长度与 distinct-4}
+\end{minipage}
+\caption{错误结构与质量检查。(a) 计数与重复是主要短板；(b) DPO 输出更长、多样性略低，存在模板化风险。}
+\label{fig:type}
+\label{fig:quality}
+\end{figure}
+
+\section{错误分析、校准与工程复盘}
+
+\subsection{典型失败模式}
+
+\texttt{separator} 的失败最直观：模型会把 \verb|---| 写在段落中间，或用项目符号代替独立分隔行，导致“恰好 $n$ 个非空部分”失败。\texttt{count} 的失败集中在“多一句/少一句”和“总起句单独成段”：模型能理解“写三句话”，但往往把总起句也算进正文，或在结尾补一句总结。\texttt{no\_repeat} 的剩余失败主要是固定搭配与衔接语重复 4-gram，例如连续使用“首先/其次/最后”的同一模板。格式刷风险也与此相关：DPO 的输出更长、distinct-4 更低，说明它可能形成了“先总起、再分点”的固定结构。
+
+\subsection{规则验证器也需要校准}
+
+v1.1 阶段我们抽取 60 条分层样本（E2 33 条、E5 27 条，覆盖 16 类，优先失败样本）逐条人工核对。以编码后的约束为准，检查器与人工判断一致 59/60（98.3\%），0 个假阴性、1 个假阳性：\texttt{zh-0144} 要求 5 句话，回答用 5 个分号分句，检查器把“；”误当句末，判为通过。修复后 \texttt{SENT\_RE} 不再把分号当句末。校准还发现 15 条 \texttt{position} 题面只写“写两句话”，却没有把“两句话”编码成约束；例如 \texttt{zh-0041} 的回答有 3 句仍被判通过。我们给这些题补上 \texttt{count(sentence)=2}，并用缓存输出重判，没有重新生成。修正后主结果发生变化（例如 E2 的 zh strict 从 92.92 降到 88.75），这也说明“规则验证器天然正确”的假设不成立。
+
+\subsection{v1 的采样 bug 与修复}
+
+v1 曾出现一个致命问题：\texttt{sft\_2k.jsonl} 与 \texttt{raw\_2k.jsonl} 的 MD5 完全相同（\texttt{65a2a48c07c671ff08c0b133fe1ac873}）。根因是 vLLM 0.6.4 在 $n>1$ 时复用 RNG，同一 prompt 的多个样本退化；再叠加过滤逻辑，导致“过滤”与“无过滤”两组实际训练数据相同。v1 中“过滤 vs 无过滤”的差值因此只是训练随机波动，全部作废。v2 用 $n=1$ 展开、独立种子、prefix caching 与多样性门控修复，并在训练前导出两组数据的精确重叠率（20.31\%）、长度与类型分布，确认它们真的不同。这个排雷过程带来两条可迁移的教训：任何“过滤 vs 不过滤”实验必须先证明两个数据集不同；不要信任 $n>1$ 的采样多样性，要有程序化门控。
+
+\section{讨论与局限}
+
+\textbf{为什么 DPO 可能更有效。} 第一，负例提供“边界”而不只是“正例”：SFT 只告诉模型这样写是对的，DPO 同时告诉它同样的问题这样写是错的；对计数、重复、格式这类“差一点就失败”的约束，边界信号更密集。第二，同题配对控制了 prompt 难度：chosen/rejected 来自同一 prompt，偏好信号不受题目难度混淆；\Ehard 正是为了控制“只挑难题”这一点。第三，数据效率：691 对就超过 1,600 条 SFT 的 OOD 表现，说明失败样本的信息量更高。第四，DPO 的 implicit reward 可能重塑输出长度与结构，使其更愿意展开，但这同时带来模板化与啰嗦的风险。
+
+\textbf{局限。} 本文只使用一个 7B 基座，未验证 14B 或其他模型家族；主实验只有 2 个 seed，\Ehard 只有 1 个 seed，DPO 的 seed 间方差（2.9 个百分点）大于 \Etwo（1.25）；zh-test 仅 240 条、OOD 仅 300 条，1 条约等于 0.42/0.33 个百分点，strict 的置信区间较宽，且未做多重比较校正；zh-test v1.1 在 v1 结果后修改过，不是完全预注册；OOD 是合成模板，不是自然对话；v2 以单测与规范冻结为主，没有做新的人工校准，规则误判可能残留；任务是结构化模板 prompt，不是开放聊天；DPO 是一次性 offline 对齐，不能声称“在线自我进化”；DPO 输出更长、distinct-4 更低，未做人类自然度评分；“无退化”只覆盖英文与数学，不覆盖中文文风。最重要的归因限制是：\Edpo 相对 \Ehard 的 strict 提升 $p=0.12$，负边界信号的独立贡献只能写成“方向一致、边缘证据”。
+
+\section{结论}
+
+本文在单个 7B 开源模型、零人工训练标签、无更强教师的设定下，验证了“确定性规则验证器 + 自生成 + QLoRA”的中文可验证约束闭环。结论有三点。第一，过滤是必要底线：不过滤的自生成 SFT 会低于基座，并损伤未见 held-out 约束；严格过滤相对无过滤在历史测试与零重叠 OOD 上均显著更优。第二，同题正负对 DPO 比纯正例拒绝采样 SFT 更样本高效、OOD 泛化更好：691 对在 OOD strict 上比 1,600 条 SFT 高 9.0 个百分点，比基座高 15.7 个百分点；但历史测试上的优势依赖 seed，负信号的独立贡献尚未显著。第三，方法学上，数据构造的严谨性与验证器的校准和算法本身同样重要：v1 的采样 bug 会让整个“过滤 vs 不过滤”结论反转，人工校准能发现规则验证器的系统性假阳性。未来工作可以扩展到多基座、更多 seed、自然对话 OOD，以及把 held-out 格式约束显式加入训练课程。
+
+\bibliographystyle{reference}
+\bibliography{reference}
+
+\end{CJK*}
+\end{document}

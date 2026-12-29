@@ -1,0 +1,185 @@
+\documentclass{article}
+
+% if you need to pass options to natbib, use, e.g.:
+%     \PassOptionsToPackage{numbers, compress}{natbib}
+% before loading neurips_2020
+
+% ready for submission
+% \usepackage{neurips_2020}
+
+% to compile a preprint version, e.g., for submission to arXiv, add add the
+% [preprint] option:
+%     \usepackage[preprint]{neurips_2020}
+
+% to compile a camera-ready version, add the [final] option, e.g.:
+     \usepackage[final, nonatbib]{Project_Proposal}
+
+% to avoid loading the natbib package, add option nonatbib:
+     %\usepackage[nonatbib]{Project_Proposal}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{CJKutf8}
+
+\title{《人工神经网络》大作业报告——自主选题}
+
+
+% The \author macro works with any number of authors. There are two
+% commands used to separate the names and addresses of multiple
+% authors: \And and \AND.
+%
+% Using \And between authors leaves it to LaTeX to determine where to
+% break the lines. Using \AND forces a line break at that point. So,
+% if LaTeX puts 3 of 4 authors names on the first line, and the last
+% on the second line, try using \AND instead of \And before the third
+% author name.
+
+\author{
+  张三\thanks{请将组长放到第一个位置} \\
+  2018XXXXXX \\
+  计81 \\
+  \texttt{zhangsan@mails.tsinghua.edu.cn} \\
+  %% examples of more authors
+  \And
+  李四\\
+  2018XXXXXX \\
+  软件82 \\
+  \texttt{lisi@163.com} \\
+  \AND
+  王五 \\
+  2018XXXXXX \\
+  无81 \\
+  \texttt{wangwu@gmail.com} \\
+}
+
+\begin{document}
+\begin{CJK*}{UTF8}{gbsn}
+
+\maketitle
+
+\section{简介}
+
+简介需要简单概括报告的内容，包括以下几点：
+
+\begin{itemize}
+\item 研究问题是什么。问题背景、问题的研究价值、应用价值。
+\item 现有的方法有什么缺陷，或者是该问题有什么难点。你们提出了什么模型解决这个问题。或者从其他方面展现你们的创新性。
+\item 用几句话总结你们工作的亮点。例如：使用了新的什么方法，克服了什么问题，性能提高了多少。
+\end{itemize}
+
+攥写报告时的几个注意要点：
+
+\begin{itemize}
+\item 请让报告自洽完整，即读者在没有其他辅助材料的情况下也能明白报告内容。对于报告的核心重点部分（例如方法、实验结果），可以包括已有论文中存在的或在proposal中已经提交的数据或公式。
+\item 助教打分分为几个方面：选题、创新性、工作量、实验结果。请参考网络学堂上的选题建议，保证报告充分展现了以上四个要点。
+\item 助教的评分一定程度上依赖于报告的可读性和完整性。若实在难以理解，可能会影响最终分数，因此请重视报告的写作。
+\end{itemize}
+
+\section{相关工作}
+
+简单介绍1至3篇和你们方法相关的工作，并简述已有方法存在的问题。你们方法借鉴了哪些部分，哪些部分不同。请引用相应的文献，例如\cite{goodfellow2014generative}。
+
+提示: 引用新的文献需要修改reference.bib文件，bib引用格式可以从各种网站获得，例如google scholar。
+
+\section{方法}
+
+\textbf{准确地}定义你要做的任务，并尝试利用数学语言去形式化你的任务。
+
+清晰有逻辑的展现你的模型方法。必要时使用模型图、算法图来解释你的实现。方法部分请突出你设计的亮点，并且分析它的优点。对于和已有模型不一样的部分，请说明为什么要这么设计。
+
+\section{实验}
+
+\subsection{实验设置}
+
+描述你准备使用的数据集：
+
+\begin{itemize}
+    \item 如果是现有的，引用相应文献，或给出链接\footnote{链接例子。https://github.com/XXX}。并且对数据做出一些简要介绍（或者给出例子）。
+    \item 如果是自己整理的，需要给出数据集的收集方法或相关统计指标。并最好展示一些例子。
+\end{itemize}
+
+列举Baseline。描述你的模型的超参数或一些较为重要的细节处理。
+
+\subsection{实验结果}
+
+实验结果包括主实验结果，即任务评价的直接指标与基线的对比。
+
+我们推荐进行进一步的探索。可以参考以下的几种分析或辅助实验，目的都是为了证明模型与设计相符：
+
+\begin{itemize}
+\item 消融实验。删去模型的一部分改进，看该部分对性能影响。
+\item 统计指标。展示一些统计量，以证明模型为什么会获得更好的结果。
+\item 案例分析。可以给出模型在一些case上的表现。
+\item 可视化。对模型的部分结构或数据分布进行可视化分析。
+\item 人工评价。一些问题可以使用人工标注的方式检查模型的效果。
+\end{itemize}
+
+请善用图、表等工具展现。
+
+\section{总结}
+
+总结包括工作的贡献，工作的结果是否带来新的启示，和未来的进一步的探索方向。
+
+\section{其他要求（该节不出现在你的报告中）}
+
+文字尽量精炼，重点突出。不包括引用部分，正文长度6-8页。每组提交一份，由组长提交。
+
+另外\textbf{每人}需要在网络学堂上提交对自己在大作业中所做贡献的说明（100字以内）。若存在同组同学“划水”严重的情况，可以附在说明之后。
+
+\section{Latex使用示例（该节不出现在你的报告中）}
+
+\subsection{脚注}
+
+脚注\footnote{可进行补充说明。}
+
+\subsection{图}
+
+图~\ref{sample-figure}。
+
+\begin{figure}[h]
+  \centering
+  \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+  \caption{模型总览}
+  \label{sample-figure}
+\end{figure}
+
+\subsection{表}
+
+表格~\ref{sample-table}。
+
+\begin{table}[t]
+  \caption{数据集描述}
+  \label{sample-table}
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    \multicolumn{2}{c}{实体}                   \\
+    \cmidrule{1-2}
+    类别     & 描述     & 长度 ($\mu$m) \\
+    \midrule
+    Dendrite & Input terminal  & $\sim$100     \\
+    Axon     & Output terminal & $\sim$10      \\
+    Soma     & Cell body       & up to $10^6$  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section*{参考文献}
+
+
+\medskip
+
+\small
+
+\bibliography{reference}
+\bibliographystyle{reference}
+
+
+\end{CJK*}
+\end{document}
