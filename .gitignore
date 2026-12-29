@@ -21,3 +21,6 @@ docs/poster/*.out
 docs/poster/*.nav
 docs/poster/*.snm
 docs/poster/*.toc
+
+docs/poster/*.bbl
+docs/poster/*.blg
